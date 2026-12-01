@@ -42,4 +42,10 @@ void main() {
     expect(isFutureDate(DateTime(2026, 9, 9), now), isTrue);
     expect(isFutureDate(DateTime(2026, 9, 7), now), isFalse);
   });
+
+  test('formatItalianDate riempie anno a 4 cifre (round-trip legacy)', () {
+    final text = formatItalianDate(DateTime(202, 1, 1));
+    expect(text, '01/01/0202');
+    expect(parseItalianDate(text), DateTime(202, 1, 1));
+  });
 }

@@ -342,10 +342,11 @@ class _AddTreatmentSheetState extends ConsumerState<AddTreatmentSheet> {
     }
     final spesaId = existing.spesaId;
     final expenseRepo = ref.read(expenseRepositoryProvider);
+    // Prima la cura, poi la spesa: una spesa orfana è meno dannosa.
+    await health?.delete(existing.id);
     if (spesaId != null && expenseRepo != null) {
       await expenseRepo.delete(spesaId);
     }
-    await health?.delete(existing.id);
     await touchDogAudit(dogs: dogs, dogId: existing.dogId, uid: uid);
     if (!mounted) {
       return;

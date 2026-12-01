@@ -392,10 +392,10 @@ Future<void> _deleteTreatment(
   }
   // Se la cura ha una spesa collegata, sparisce con lei.
   final spesaId = record.spesaId;
+  await health?.delete(record.id);
   if (spesaId != null) {
     await expenses?.delete(spesaId);
   }
-  await health?.delete(record.id);
   await touchDogAudit(dogs: dogs, dogId: record.dogId, uid: uid);
 }
 

@@ -1,4 +1,6 @@
+import 'package:amici_per_la_coda/core/format_it.dart';
 import 'package:amici_per_la_coda/data/models/dog.dart';
+import 'package:amici_per_la_coda/features/dogs/edit_dog_page.dart';
 import 'package:amici_per_la_coda/data/models/enums.dart';
 import 'package:amici_per_la_coda/features/dogs/add_treatment_sheet.dart';
 import 'package:amici_per_la_coda/features/dogs/add_weight_sheet.dart';
@@ -256,5 +258,71 @@ void main() {
 
     expect(find.text('La data non può essere nel futuro.'), findsOneWidget);
     expect(await weights.watchByDog('fenice').first, isEmpty);
+  });
+
+  Future<void> pumpEdit(WidgetTester tester, InMemoryDogRepository dogs) async {
+    final auth = FakeAuthRepository();
+    await auth.signIn(
+      email: 'giovanna@amiciperlacoda.it',
+      password: 'corretta',
+    );
+    await pumpApp(
+      tester,
+      auth: auth,
+      initialLocation: AppRoutes.dogModifica('fenice'),
+      size: const Size(360, 1100),
+      dogs: dogs,
+      dogListNow: now,
+    );
+  }
+
+  Future<void> tapSave(WidgetTester tester) async {
+    await tester.ensureVisible(find.byKey(EditDogPage.saveKey));
+    await tester.tap(find.byKey(EditDogPage.saveKey));
+    await tester.pumpAndSettle();
+  }
+
+  for (final legacy in [DateTime(2027, 1, 1), DateTime(202, 1, 1)]) {
+    testWidgets(
+      'cane con ingresso vecchio ${legacy.year}: rinominare salva comunque',
+      (tester) async {
+        final base = testListDogs().firstWhere((dog) => dog.id == 'fenice');
+        final dogs = InMemoryDogRepository([
+          base.copyWith(dataIngresso: legacy),
+        ]);
+        await pumpEdit(tester, dogs);
+
+        await tester.enterText(find.byKey(EditDogPage.nomeKey), 'Fenice Bis');
+        await tester.pump();
+        await tapSave(tester);
+
+        final saved = dogs.items.single;
+        expect(saved.nome, 'Fenice Bis');
+        expect(saved.dataIngresso, legacy);
+      },
+    );
+  }
+
+  testWidgets('cambiare ingresso in una data futura viene rifiutato', (
+    tester,
+  ) async {
+    final dogs = InMemoryDogRepository(testListDogs());
+    final original = dogs.items
+        .firstWhere((dog) => dog.id == 'fenice')
+        .dataIngresso;
+    await pumpEdit(tester, dogs);
+
+    await tester.enterText(
+      find.widgetWithText(TextField, formatItalianDate(original)),
+      '09/09/2026',
+    );
+    await tester.pump();
+    await tapSave(tester);
+
+    expect(find.text('La data non può essere nel futuro.'), findsOneWidget);
+    expect(
+      dogs.items.firstWhere((dog) => dog.id == 'fenice').dataIngresso,
+      original,
+    );
   });
 }

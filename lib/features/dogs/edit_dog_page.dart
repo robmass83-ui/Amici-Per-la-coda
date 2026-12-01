@@ -36,7 +36,7 @@ import '../volunteers/volunteer_labels.dart';
 //    ├ ←  ├ Titolo "Modifica <nome senza [PROVA]>" 13sp w700
 //    └ Salva  faint se pulito · pillola verde 11sp w700 se dirty
 // └ ListView padding=12  gap 9 fra FormCard  inset basso = barra di sistema
-    //    ├ Anagrafica · Identificazione · Chip e anagrafe · Provenienza
+//    ├ Anagrafica · Identificazione · Chip e anagrafe · Provenienza
 //    ├ Presentazione · Carattere · Situazione sanitaria · Adozione
 //    └ Ultima modifica 10sp muted centrato
 // ───────────────────────────────────────────────────────────────────────────
@@ -350,16 +350,35 @@ class _EditDogPageState extends ConsumerState<EditDogPage> {
     final chipErr = validateMicrochip(_microchip.text);
     final ingresso = parseItalianDate(_dataIngresso.text);
     final now = ref.read(clockProvider)();
-    String? dateErr = validateDataIngresso(ingresso, now: now);
-    if (_dataIngresso.text.trim().isNotEmpty && ingresso == null) {
+    // Un valore vecchio, non toccato dall'utente, non deve bloccare il
+    // salvataggio di altre modifiche: i controlli nuovi (futuro, anno a 4
+    // cifre) valgono solo per i campi cambiati.
+    final original = _original;
+    final ingressoChanged =
+        original == null ||
+        formatItalianDate(original.dataIngresso) != _dataIngresso.text.trim();
+    final nascitaChanged =
+        original == null ||
+        (original.dataNascita == null
+                ? ''
+                : formatItalianDate(original.dataNascita!)) !=
+            _dataNascita.text.trim();
+    String? dateErr = validateDataIngresso(
+      ingresso,
+      now: ingressoChanged ? now : null,
+    );
+    if (_dataIngresso.text.trim().isNotEmpty &&
+        ingresso == null &&
+        ingressoChanged) {
       dateErr = 'Data non valida (gg/mm/aaaa).';
     }
-    final nascitaErr = validateOptionalItalianDate(
-      _dataNascita.text,
-      now: now,
-    );
+    final nascitaErr = nascitaChanged
+        ? validateOptionalItalianDate(_dataNascita.text, now: now)
+        : null;
     final chipDateErr = validateOptionalItalianDate(_dataApplicazioneChip.text);
-    final anagrafeErr = validateOptionalItalianDate(_dataIscrizioneAnagrafe.text);
+    final anagrafeErr = validateOptionalItalianDate(
+      _dataIscrizioneAnagrafe.text,
+    );
     final sterErr = validateOptionalItalianDate(_dataSterilizzazione.text);
     setState(() {
       _nomeError = nomeErr;
@@ -385,8 +404,7 @@ class _EditDogPageState extends ConsumerState<EditDogPage> {
         : parseItalianDate(_dataNascita.text);
     final ingresso = parseItalianDate(_dataIngresso.text) ?? base.dataIngresso;
     final sterilDate =
-        _sterilizzazione == null ||
-            _sterilizzazione == WizardSterilizzazione.no
+        _sterilizzazione == null || _sterilizzazione == WizardSterilizzazione.no
         ? null
         : parseItalianDate(_dataSterilizzazione.text);
     final chipDate = parseItalianDate(_dataApplicazioneChip.text);
@@ -480,10 +498,12 @@ class _EditDogPageState extends ConsumerState<EditDogPage> {
         if (!mounted) {
           return;
         }
-        final volunteers = ref.read(volunteersStreamProvider).maybeWhen(
-          data: (items) => items,
-          orElse: () => const <Volunteer>[],
-        );
+        final volunteers = ref
+            .read(volunteersStreamProvider)
+            .maybeWhen(
+              data: (items) => items,
+              orElse: () => const <Volunteer>[],
+            );
         final editor = autoreEtichetta(volunteers, server.audit.updatedBy);
         final choice = await showConcurrentEditSheet(
           context: context,
@@ -861,16 +881,16 @@ bool _sameList(List<String> a, List<String> b) {
 }
 
 String _sterilDateShown(Dog dog) {
-    if (sterilizzazioneFromDog(
-          sterilizzato: dog.sterilizzato,
-          dataSterilizzazione: dog.dataSterilizzazione,
-        ) ==
-        WizardSterilizzazione.no ||
-        sterilizzazioneFromDog(
-              sterilizzato: dog.sterilizzato,
-              dataSterilizzazione: dog.dataSterilizzazione,
-            ) ==
-            null) {
+  if (sterilizzazioneFromDog(
+            sterilizzato: dog.sterilizzato,
+            dataSterilizzazione: dog.dataSterilizzazione,
+          ) ==
+          WizardSterilizzazione.no ||
+      sterilizzazioneFromDog(
+            sterilizzato: dog.sterilizzato,
+            dataSterilizzazione: dog.dataSterilizzazione,
+          ) ==
+          null) {
     return '';
   }
   return dog.dataSterilizzazione == null

@@ -92,6 +92,15 @@ class _AddWeightSheetState extends ConsumerState<AddWeightSheet> {
     return kg != null && kg > 0 && parseItalianDate(_data.text) != null;
   }
 
+  Future<void> _pickData() {
+    final today = ref.read(clockProvider)();
+    return pickAppDate(
+      context,
+      _data,
+      lastDate: DateTime(today.year, today.month, today.day),
+    );
+  }
+
   Future<void> _save() async {
     final kg = parseItalianDecimal(_kg.text);
     if (kg == null || kg <= 0) {
@@ -103,7 +112,11 @@ class _AddWeightSheetState extends ConsumerState<AddWeightSheet> {
       setState(() => _dataError = 'Data non valida (gg/mm/aaaa).');
       return;
     }
-    if (isFutureDate(data, ref.read(clockProvider)())) {
+    final existing = widget.existing;
+    final unchanged =
+        existing != null &&
+        formatItalianDate(existing.data) == _data.text.trim();
+    if (!unchanged && isFutureDate(data, ref.read(clockProvider)())) {
       setState(() => _dataError = dataNelFuturoError);
       return;
     }
@@ -219,10 +232,8 @@ class _AddWeightSheetState extends ConsumerState<AddWeightSheet> {
               controller: _data,
               readOnly: true,
               errorText: _dataError,
-              suffix: dateFieldSuffix(
-                onTap: () => pickAppDate(context, _data),
-              ),
-              onTap: () => pickAppDate(context, _data),
+              suffix: dateFieldSuffix(onTap: _pickData),
+              onTap: _pickData,
             ),
           ),
           const DialogBodyGap(),
