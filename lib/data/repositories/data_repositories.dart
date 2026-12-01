@@ -93,6 +93,11 @@ abstract interface class AdoptionRepository {
   Stream<List<Adoption>> watchAll();
   Future<Adoption?> getById(String id);
   Future<void> save(Adoption adoption);
+
+  /// Scrive richiesta e cane in un'unica operazione atomica: o entrambi o
+  /// nessuno. Il cane segue la stessa semantica di `DogRepository.save`
+  /// (merge, senza `pesoKg`, `fotoCopertinaId`, `fotoCount`).
+  Future<void> saveAdoptionAndDog(Adoption adoption, Dog dog);
   Future<void> delete(String id);
 }
 

@@ -46,6 +46,18 @@ String adoptionAdvanceLabel(AdoptionStato stato) {
   };
 }
 
+/// Data in cui la richiesta è diventata «adottato»: la voce `adottato`
+/// senza `evento`. Non l'ultima voce, che può essere un «modulo inviato»
+/// successivo. `null` se non c'è (dati vecchi): il chiamante ripiega.
+DateTime? dataAdozione(Adoption adoption) {
+  for (final voce in adoption.storicoStati.reversed) {
+    if (voce.stato == AdoptionStato.adottato && voce.evento == null) {
+      return voce.data;
+    }
+  }
+  return null;
+}
+
 String adoptionDogLine(Dog? dog, DateTime now) {
   if (dog == null) {
     return 'Cane non trovato';
@@ -129,10 +141,17 @@ List<IterTappaView> iterTappeDi(Adoption adoption) {
     for (var i = 0; i < iterTappe.length; i++)
       IterTappaView(
         title: iterTappaTitles[i],
-        subtitle: _iterSubtitle(adoption, i, currentIndex, iterTappaSubtitles[i]),
-        done: currentIndex > i ||
+        subtitle: _iterSubtitle(
+          adoption,
+          i,
+          currentIndex,
+          iterTappaSubtitles[i],
+        ),
+        done:
+            currentIndex > i ||
             (adoption.stato == AdoptionStato.adottato && i == currentIndex),
-        current: currentIndex == i &&
+        current:
+            currentIndex == i &&
             adoption.stato != AdoptionStato.adottato &&
             canAdvanceAdoption(adoption.stato),
       ),

@@ -555,6 +555,20 @@ class FirestoreAdoptionRepository implements AdoptionRepository {
   }
 
   @override
+  Future<void> saveAdoptionAndDog(Adoption adoption, Dog dog) {
+    final dogData = dog.toMap()
+      ..removeWhere((key, _) => dogFieldsOwnedElsewhere.contains(key));
+    final batch = _db.batch();
+    batch.set(_db.collection('adoptions').doc(adoption.id), adoption.toMap());
+    batch.set(
+      _db.collection('dogs').doc(dog.id),
+      dogData,
+      SetOptions(merge: true),
+    );
+    return batch.commit();
+  }
+
+  @override
   Future<void> delete(String id) {
     return _db.collection('adoptions').doc(id).delete();
   }

@@ -23,11 +23,14 @@ AdoptionStato? nextAdoptionStato(AdoptionStato stato) {
   return iterTappe[index + 1];
 }
 
-bool canAdvanceAdoption(AdoptionStato stato) => nextAdoptionStato(stato) != null;
+bool canAdvanceAdoption(AdoptionStato stato) =>
+    nextAdoptionStato(stato) != null;
 
 /// Richiesta ancora in corso per il cane (non chiusa, respinta o ritirata).
 Adoption? richiestaApertaDi(List<Adoption> requests) {
-  final open = requests.where((item) => canAdvanceAdoption(item.stato)).toList();
+  final open = requests
+      .where((item) => canAdvanceAdoption(item.stato))
+      .toList();
   if (open.isEmpty) {
     return null;
   }
@@ -151,6 +154,11 @@ Dog syncDogWithAdoption({
   bool wasPreaffido = false,
 }) {
   if (rejected) {
+    // Richiesta superata (cane già adottato, deceduto, archiviato…): non lo
+    // rimettiamo adottabile.
+    if (dogInArchivio(dog)) {
+      return dog;
+    }
     var next = dog;
     if (wasPreaffido &&
         dog.stato == DogStato.preaffido &&
@@ -262,8 +270,7 @@ Adopter? findMatchingAdopter(
   final phone = normalizeAdopterPhone(telefono);
   final mail = normalizeAdopterEmail(email);
   for (final adopter in adopters) {
-    if (phone.isNotEmpty &&
-        normalizeAdopterPhone(adopter.telefono) == phone) {
+    if (phone.isNotEmpty && normalizeAdopterPhone(adopter.telefono) == phone) {
       return adopter;
     }
     if (mail.isNotEmpty && normalizeAdopterEmail(adopter.email) == mail) {

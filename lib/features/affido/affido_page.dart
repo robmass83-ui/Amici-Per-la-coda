@@ -17,6 +17,7 @@ import '../../data/models/app_document.dart';
 import '../../data/models/document_template.dart';
 import '../../data/models/dog.dart';
 import '../../data/models/enums.dart';
+import '../../data/models/volunteer.dart';
 import '../../ui/components.dart';
 import '../../ui/tokens.dart';
 import '../adoptions/adoption_flow.dart';
@@ -63,10 +64,7 @@ class AffidoPage extends ConsumerWidget {
         );
     final adoptions = ref
         .watch(adoptionsStreamProvider)
-        .maybeWhen(
-          data: (items) => items,
-          orElse: () => const <Adoption>[],
-        );
+        .maybeWhen(data: (items) => items, orElse: () => const <Adoption>[]);
     final dogs = ref
         .watch(dogsStreamProvider)
         .maybeWhen(data: (items) => items, orElse: () => const <Dog>[]);
@@ -79,9 +77,12 @@ class AffidoPage extends ConsumerWidget {
       ..sort((a, b) => b.caricatoIl.compareTo(a.caricatoIl));
     final volunteer = ref.watch(currentVolunteerProvider);
     final canWrite = canWriteRecords(volunteer);
+    final volontari = ref
+        .watch(volunteersStreamProvider)
+        .maybeWhen(data: (items) => items, orElse: () => const <Volunteer>[]);
     final banner = adoption == null
         ? null
-        : _bannerText(adoption, volunteer?.nome ?? '');
+        : moduloInviatoBanner(adoption, volontari);
 
     return AppScaffold(
       title: 'Documenti di affido',
@@ -132,8 +133,7 @@ class AffidoPage extends ConsumerWidget {
                       size: IconBadge.inMenu,
                     ),
                     title: sortedTemplates[i].nome,
-                    subtitle:
-                        'Versione ${sortedTemplates[i].versione} · Invia',
+                    subtitle: 'Versione ${sortedTemplates[i].versione} · Invia',
                     onTap: () => unawaited(
                       shareDocumentTemplate(
                         context: context,
@@ -200,11 +200,7 @@ class AffidoPage extends ConsumerWidget {
             key: caricaKey,
             label: 'Carica documento compilato',
             onPressed: () => unawaited(
-              UploadSignedSheet.open(
-                context,
-                adoption: adoption,
-                dog: dog,
-              ),
+              UploadSignedSheet.open(context, adoption: adoption, dog: dog),
             ),
           ),
         ],
@@ -265,32 +261,14 @@ List<AppDocument> _docsOf(WidgetRef ref, Adoption? adoption, Dog? dog) {
   if (dog != null) {
     return ref
         .watch(documentsByDogProvider(dog.id))
-        .maybeWhen(
-          data: (items) => items,
-          orElse: () => const <AppDocument>[],
-        );
+        .maybeWhen(data: (items) => items, orElse: () => const <AppDocument>[]);
   }
   if (adoption != null) {
     return ref
         .watch(documentsByAdoptionProvider(adoption.id))
-        .maybeWhen(
-          data: (items) => items,
-          orElse: () => const <AppDocument>[],
-        );
+        .maybeWhen(data: (items) => items, orElse: () => const <AppDocument>[]);
   }
   return const [];
-}
-
-String? _bannerText(Adoption adoption, String volunteerNome) {
-  final voce = latestModuloInviato(adoption);
-  if (voce == null) {
-    return null;
-  }
-  return moduloInviatoEtichetta(
-    moduloId: voce.moduloId ?? templatePreaffidoId,
-    data: voce.data,
-    volontarioNome: volunteerNome,
-  );
 }
 
 class UploadSignedSheet extends ConsumerStatefulWidget {
@@ -332,11 +310,7 @@ class _UploadSignedSheetState extends ConsumerState<UploadSignedSheet> {
     });
     try {
       final picker = ref.read(documentFilePickerProvider);
-      final files = pdf
-          ? [
-              ?await picker.pickPdf(),
-            ]
-          : await picker.pickImages();
+      final files = pdf ? [?await picker.pickPdf()] : await picker.pickImages();
       if (files.isEmpty) {
         return;
       }
@@ -446,8 +420,13 @@ class _UploadSignedSheetState extends ConsumerState<UploadSignedSheet> {
       now: now,
       autoreId: uid,
     );
-    await adoptionRepo.save(result.adoption);
-    await dogRepo.save(result.dog);
+    try {
+      await adoptionRepo.saveAdoptionAndDog(result.adoption, result.dog);
+    } catch (_) {
+      if (mounted) {
+        AppToast.show(context, 'Salvataggio non riuscito: riprova');
+      }
+    }
   }
 
   @override

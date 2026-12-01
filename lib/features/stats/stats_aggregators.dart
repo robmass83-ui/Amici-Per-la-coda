@@ -5,6 +5,7 @@ import '../../data/models/dog.dart';
 import '../../data/models/enums.dart';
 import '../../data/models/expense.dart';
 import '../../data/models/sponsorship.dart';
+import '../adoptions/adoption_labels.dart';
 import '../dashboard/home_aggregators.dart';
 
 class CompositionSlice {
@@ -101,11 +102,13 @@ List<int> adozioniPerMeseDi(List<Adoption> adoptions, int year) {
     if (adoption.stato != AdoptionStato.adottato) {
       continue;
     }
-    if (adoption.storicoStati.isEmpty) {
-      continue;
-    }
-    final at = adoption.storicoStati.last.data;
-    if (at.year != year) {
+    // Dati vecchi senza voce «adottato»: ripiega sull'ultima voce.
+    final at =
+        dataAdozione(adoption) ??
+        (adoption.storicoStati.isEmpty
+            ? null
+            : adoption.storicoStati.last.data);
+    if (at == null || at.year != year) {
       continue;
     }
     months[at.month - 1]++;
@@ -201,8 +204,7 @@ int mesiSovrappostiAnno({
   if (end.isBefore(start)) {
     return 0;
   }
-  final months =
-      (end.year - start.year) * 12 + (end.month - start.month) + 1;
+  final months = (end.year - start.year) * 12 + (end.month - start.month) + 1;
   return months < 0 ? 0 : months;
 }
 
@@ -233,20 +235,7 @@ String formatSaldo(double value) {
 
 List<String> mesiBreviAnno() => List<String>.from(_mesiStats);
 
-const _mesiStats = [
-  'G',
-  'F',
-  'M',
-  'A',
-  'M',
-  'G',
-  'L',
-  'A',
-  'S',
-  'O',
-  'N',
-  'D',
-];
+const _mesiStats = ['G', 'F', 'M', 'A', 'M', 'G', 'L', 'A', 'S', 'O', 'N', 'D'];
 
 YearStats buildYearStats({
   required List<Dog> dogs,

@@ -7,6 +7,7 @@ import '../../data/models/enums.dart';
 import '../../data/models/health_record.dart';
 import '../../data/models/shelter_box.dart';
 import '../../ui/icons.dart';
+import '../adoptions/adoption_labels.dart';
 import '../dogs/dog_labels.dart';
 import '../dogs/health_due.dart';
 import '../dogs/health_labels.dart';
@@ -174,10 +175,13 @@ int adozioniDellAnno(List<Adoption> adoptions, int year) {
     if (adoption.stato != AdoptionStato.adottato) {
       continue;
     }
-    if (adoption.storicoStati.isEmpty) {
-      continue;
-    }
-    if (adoption.storicoStati.last.data.year == year) {
+    // Dati vecchi senza voce «adottato»: ripiega sull'ultima voce.
+    final at =
+        dataAdozione(adoption) ??
+        (adoption.storicoStati.isEmpty
+            ? null
+            : adoption.storicoStati.last.data);
+    if (at != null && at.year == year) {
       n++;
     }
   }

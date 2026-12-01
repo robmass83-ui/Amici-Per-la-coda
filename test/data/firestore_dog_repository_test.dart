@@ -20,6 +20,37 @@ Weight _peso(String id, DateTime data, double kg) {
 }
 
 void main() {
+  test(
+    'saveAdoptionAndDog scrive richiesta e cane senza toccare peso e foto',
+    () async {
+      final db = FakeFirebaseFirestore();
+      final repo = FirestoreAdoptionRepository(db);
+      await db
+          .collection('dogs')
+          .doc('fenice')
+          .set(
+            testDog(id: 'fenice', pesoKg: 22).toMap()
+              ..['fotoCount'] = 3
+              ..['fotoCopertinaId'] = 'p9',
+          );
+
+      await repo.saveAdoptionAndDog(
+        testAdoption(id: 'ad1', dogId: 'fenice'),
+        testDog(id: 'fenice', pesoKg: 10, fotoCount: 1, nome: 'Fenice nuova'),
+      );
+
+      expect(
+        (await db.collection('adoptions').doc('ad1').get()).exists,
+        isTrue,
+      );
+      final data = (await db.collection('dogs').doc('fenice').get()).data()!;
+      expect(data['nome'], 'Fenice nuova');
+      expect(data['pesoKg'], 22);
+      expect(data['fotoCount'], 3);
+      expect(data['fotoCopertinaId'], 'p9');
+    },
+  );
+
   group('FirestoreDogRepository', () {
     test('save non riporta indietro fotoCount', () async {
       final db = FakeFirebaseFirestore();

@@ -8,6 +8,7 @@ import '../../data/data_providers.dart';
 import '../../data/models/adoption.dart';
 import '../../data/models/app_document.dart';
 import '../../data/models/dog.dart';
+import '../../data/models/volunteer.dart';
 import '../../router.dart';
 import '../../ui/components.dart';
 import '../../ui/tokens.dart';
@@ -66,8 +67,7 @@ class AdoptionDetailPage extends ConsumerStatefulWidget {
   static const emailKey = Key('richiesta-email');
 
   @override
-  ConsumerState<AdoptionDetailPage> createState() =>
-      _AdoptionDetailPageState();
+  ConsumerState<AdoptionDetailPage> createState() => _AdoptionDetailPageState();
 }
 
 class _AdoptionDetailPageState extends ConsumerState<AdoptionDetailPage> {
@@ -109,9 +109,9 @@ class _AdoptionDetailPageState extends ConsumerState<AdoptionDetailPage> {
       AppToast.show(context, 'Telefono non disponibile.');
       return;
     }
-    final ok = await ref.read(appLinkOpenerProvider).open(
-      Uri(scheme: 'tel', path: phone),
-    );
+    final ok = await ref
+        .read(appLinkOpenerProvider)
+        .open(Uri(scheme: 'tel', path: phone));
     if (!ok && mounted) {
       AppToast.show(context, 'Impossibile aprire il telefono.');
     }
@@ -126,13 +126,15 @@ class _AdoptionDetailPageState extends ConsumerState<AdoptionDetailPage> {
     final subject = dogName == null || dogName.isEmpty
         ? 'Adozione'
         : 'Adozione di $dogName';
-    final ok = await ref.read(appLinkOpenerProvider).open(
-      Uri(
-        scheme: 'mailto',
-        path: email,
-        queryParameters: {'subject': subject},
-      ),
-    );
+    final ok = await ref
+        .read(appLinkOpenerProvider)
+        .open(
+          Uri(
+            scheme: 'mailto',
+            path: email,
+            queryParameters: {'subject': subject},
+          ),
+        );
     if (!ok && mounted) {
       AppToast.show(context, 'Impossibile aprire l\'email.');
     }
@@ -239,14 +241,17 @@ class _AdoptionDetailPageState extends ConsumerState<AdoptionDetailPage> {
       final now = ref.read(clockProvider)();
       final uid = ref.read(authRepositoryProvider).currentUser?.uid ?? '';
       final result = build(now, uid);
-      await adoptions.save(result.adoption);
-      await dogs.save(result.dog);
+      await adoptions.saveAdoptionAndDog(result.adoption, result.dog);
       if (mounted) {
         AppToast.show(context, 'Richiesta aggiornata.');
       }
     } on ArgumentError catch (error) {
       if (mounted) {
         AppToast.show(context, error.message?.toString() ?? 'Errore.');
+      }
+    } catch (_) {
+      if (mounted) {
+        AppToast.show(context, 'Salvataggio non riuscito: riprova');
       }
     } finally {
       if (mounted) {
@@ -256,16 +261,10 @@ class _AdoptionDetailPageState extends ConsumerState<AdoptionDetailPage> {
   }
 
   String? _inviatoBanner(Adoption adoption, WidgetRef ref) {
-    final voce = latestModuloInviato(adoption);
-    if (voce == null) {
-      return null;
-    }
-    final nome = ref.watch(currentVolunteerProvider)?.nome ?? '';
-    return moduloInviatoEtichetta(
-      moduloId: voce.moduloId ?? 'preaffido',
-      data: voce.data,
-      volontarioNome: nome,
-    );
+    final volontari = ref
+        .watch(volunteersStreamProvider)
+        .maybeWhen(data: (items) => items, orElse: () => const <Volunteer>[]);
+    return moduloInviatoBanner(adoption, volontari);
   }
 
   Future<void> _editQuestionario(Adoption adoption) async {
@@ -338,17 +337,14 @@ class _AdoptionDetailPageState extends ConsumerState<AdoptionDetailPage> {
                 children: [
                   Expanded(
                     child: GestureDetector(
-                      onLongPress: () => _copy(
-                        'Telefono',
-                        adoption.richiedente.telefono,
-                      ),
+                      onLongPress: () =>
+                          _copy('Telefono', adoption.richiedente.telefono),
                       child: AppButton(
                         key: AdoptionDetailPage.chiamaKey,
                         label: 'Chiama',
                         variant: AppButtonVariant.ghost,
-                        onPressed: () => _openTel(
-                          adoption.richiedente.telefono,
-                        ),
+                        onPressed: () =>
+                            _openTel(adoption.richiedente.telefono),
                       ),
                     ),
                   ),
@@ -681,16 +677,17 @@ class _DocumentiCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final received = documents
-        .where(
-          (doc) =>
-              doc.adoptionId == adoption.id ||
-              doc.dogId == adoption.dogId ||
-              (adoption.adopterId.isNotEmpty &&
-                  doc.adopterId == adoption.adopterId),
-        )
-        .toList()
-      ..sort((a, b) => b.caricatoIl.compareTo(a.caricatoIl));
+    final received =
+        documents
+            .where(
+              (doc) =>
+                  doc.adoptionId == adoption.id ||
+                  doc.dogId == adoption.dogId ||
+                  (adoption.adopterId.isNotEmpty &&
+                      doc.adopterId == adoption.adopterId),
+            )
+            .toList()
+          ..sort((a, b) => b.caricatoIl.compareTo(a.caricatoIl));
     return AppCard(
       child: Column(
         children: [

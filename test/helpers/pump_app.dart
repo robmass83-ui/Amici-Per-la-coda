@@ -110,6 +110,9 @@ Future<void> pumpApp(
       volunteers ?? InMemoryVolunteerRepository([testVolunteer()]);
   final dogRepo = dogs ?? InMemoryDogRepository();
   final adoptionRepo = adoptions ?? InMemoryAdoptionRepository();
+  if (adoptionRepo is InMemoryAdoptionRepository) {
+    adoptionRepo.dogs ??= dogRepo;
+  }
   final adopterRepo = adopters ?? InMemoryAdopterRepository();
   final cleanup =
       seedCleanup ??

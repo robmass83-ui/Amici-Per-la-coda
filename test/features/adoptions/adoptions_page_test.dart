@@ -1,3 +1,4 @@
+import 'package:amici_per_la_coda/data/models/adoption.dart';
 import 'package:amici_per_la_coda/data/models/dog.dart';
 import 'package:amici_per_la_coda/data/models/enums.dart';
 import 'package:amici_per_la_coda/features/adoptions/adoption_detail_page.dart';
@@ -73,11 +74,7 @@ void main() {
       ),
     ]);
     for (final width in widths) {
-      await pumpLogged(
-        tester,
-        size: Size(width, 1400),
-        adoptions: adoptions,
-      );
+      await pumpLogged(tester, size: Size(width, 1400), adoptions: adoptions);
       expect(tester.takeException(), isNull);
       expect(horizontalScrollables(), findsNothing);
       expect(find.byType(AdoptionsPage), findsOneWidget);
@@ -146,11 +143,7 @@ void main() {
       ),
     ]);
     final adoptions = InMemoryAdoptionRepository([
-      testAdoption(
-        id: 'ad1',
-        dogId: 'otto',
-        stato: AdoptionStato.preaffido,
-      ),
+      testAdoption(id: 'ad1', dogId: 'otto', stato: AdoptionStato.preaffido),
     ]);
     final auth = FakeAuthRepository();
     await auth.signIn(
@@ -177,6 +170,82 @@ void main() {
     final dog = await dogs.getById('otto');
     expect(dog?.adottabile, isTrue);
     expect(dog?.stato, DogStato.inRifugio);
+  });
+
+  testWidgets('errore nel salvataggio mostra messaggio', (tester) async {
+    final dogs = InMemoryDogRepository([
+      testDog(id: 'luna', nome: 'Luna', adottabile: true),
+    ]);
+    final adoptions = _FailingAdoptionRepository([
+      testAdoption(id: 'ad1', dogId: 'luna', stato: AdoptionStato.visita),
+    ]);
+    final auth = FakeAuthRepository();
+    await auth.signIn(
+      email: 'giovanna@amiciperlacoda.it',
+      password: 'corretta',
+    );
+    await pumpApp(
+      tester,
+      auth: auth,
+      initialLocation: AppRoutes.richiesta('ad1'),
+      size: const Size(360, 1400),
+      dogs: dogs,
+      adoptions: adoptions,
+      volunteers: InMemoryVolunteerRepository([testVolunteer()]),
+      dogListNow: now,
+    );
+
+    await tester.ensureVisible(find.byKey(AdoptionDetailPage.avanzaKey));
+    await tester.tap(find.byKey(AdoptionDetailPage.avanzaKey));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Salvataggio non riuscito: riprova'), findsOneWidget);
+    expect((await adoptions.getById('ad1'))?.stato, AdoptionStato.visita);
+    expect((await dogs.getById('luna'))?.stato, DogStato.inRifugio);
+  });
+
+  testWidgets('banner mostra chi ha inviato', (tester) async {
+    final adoptions = InMemoryAdoptionRepository([
+      testAdoption(
+        id: 'ad1',
+        dogId: 'luna',
+        storicoStati: [
+          AdoptionStatoVoce.moduloInviato(
+            moduloId: 'preaffido',
+            data: DateTime(2026, 9, 1),
+            autoreId: 'uid-2',
+          ),
+        ],
+      ),
+    ]);
+    final auth = FakeAuthRepository();
+    await auth.signIn(
+      email: 'giovanna@amiciperlacoda.it',
+      password: 'corretta',
+    );
+    await pumpApp(
+      tester,
+      auth: auth,
+      initialLocation: AppRoutes.richiesta('ad1'),
+      size: const Size(360, 1400),
+      dogs: InMemoryDogRepository([testDog(id: 'luna', nome: 'Luna')]),
+      adoptions: adoptions,
+      volunteers: InMemoryVolunteerRepository([
+        testVolunteer(),
+        testVolunteer(id: 'uid-2', nome: 'Marta', email: 'marta@x.it'),
+      ]),
+      dogListNow: now,
+    );
+
+    await tester.ensureVisible(find.byKey(AdoptionDetailPage.bannerKey));
+    final text = tester.widget<Text>(
+      find.descendant(
+        of: find.byKey(AdoptionDetailPage.bannerKey),
+        matching: find.byType(Text),
+      ),
+    );
+    expect(text.data, contains('da Marta'));
+    expect(text.data, isNot(contains('Giovanna')));
   });
 
   testWidgets('il contatore Richieste nella scheda cane è corretto', (
@@ -244,10 +313,7 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.enterText(
-      find.byKey(NewAdoptionPage.recinzioneKey),
-      '1,8 m',
-    );
+    await tester.enterText(find.byKey(NewAdoptionPage.recinzioneKey), '1,8 m');
     await tester.tap(
       find.descendant(
         of: find.byKey(NewAdoptionPage.animaliRowKey),
@@ -352,4 +418,13 @@ void main() {
       }
     },
   );
+}
+
+class _FailingAdoptionRepository extends InMemoryAdoptionRepository {
+  _FailingAdoptionRepository(super.items);
+
+  @override
+  Future<void> saveAdoptionAndDog(Adoption adoption, Dog dog) {
+    throw StateError('rete assente');
+  }
 }
