@@ -170,9 +170,16 @@ List<CalendarEvent> _fromAppointments(
 
 List<CalendarEvent> _fromHealth(List<HealthRecord> health, List<Dog> dogs) {
   final out = <CalendarEvent>[];
-  for (final record in promemoriaSanitari(dogs, health)) {
-    final scadenza = record.prossimaScadenza!;
-    final dog = dogs.firstWhere((d) => d.id == record.dogId);
+  final byId = {for (final dog in dogs) dog.id: dog};
+  for (final record in health) {
+    final scadenza = record.prossimaScadenza;
+    if (scadenza == null) {
+      continue;
+    }
+    final dog = byId[record.dogId];
+    if (dog == null || !dogRicevePromemoria(dog)) {
+      continue;
+    }
     final nome = dogDisplayName(dog.nome);
     final head = record.descrizione.trim().isEmpty
         ? healthTipoLabel(record.tipo)

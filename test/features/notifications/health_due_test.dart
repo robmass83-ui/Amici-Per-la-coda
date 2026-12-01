@@ -64,7 +64,19 @@ void main() {
   });
 
   test('cane in stallo con struttura genera promemoria', () {
-    final dog = testDog(id: 'fido', stato: DogStato.inStallo);
+    final dog = testDog(
+      id: 'fido',
+      stato: DogStato.inStallo,
+      storicoStati: [
+        StatoVoce(
+          stato: DogStato.inStallo,
+          dal: DateTime(2026, 1, 1),
+          note: '',
+          autoreId: 'test',
+          strutturaDestinazione: 'Rifugio Esempio',
+        ),
+      ],
+    );
     expect(dogRicevePromemoria(dog), isTrue);
     final health = [testHealth(prossimaScadenza: DateTime(2026, 1, 1))];
     expect(planTitles([dog], health), hasLength(1));
@@ -90,5 +102,52 @@ void main() {
     final ids = plan.map((p) => p.id).toList();
     expect(ids, hasLength(500));
     expect(ids.toSet(), hasLength(500));
+  });
+
+  test('vaccini con descrizione diversa mantengono entrambi il promemoria', () {
+    final dogs = [testDog(id: 'fido')];
+    final health = [
+      testHealth(
+        id: 'a',
+        descrizione: 'Rabbia',
+        data: DateTime(2025, 1, 1),
+        prossimaScadenza: DateTime(2026, 1, 1),
+      ),
+      testHealth(
+        id: 'b',
+        descrizione: 'Polivalente',
+        data: DateTime(2025, 6, 1),
+        prossimaScadenza: DateTime(2026, 2, 1),
+      ),
+    ];
+    expect(promemoriaSanitari(dogs, health), hasLength(2));
+  });
+
+  test('rinnovo con maiuscole e spazi diversi sostituisce il precedente', () {
+    final dogs = [testDog(id: 'fido')];
+    final health = [
+      testHealth(
+        id: 'a',
+        descrizione: 'Rabbia',
+        data: DateTime(2025, 1, 1),
+        prossimaScadenza: DateTime(2026, 1, 1),
+      ),
+      testHealth(id: 'b', descrizione: '  rabbia ', data: DateTime(2026, 2, 1)),
+    ];
+    expect(promemoriaSanitari(dogs, health), isEmpty);
+  });
+
+  test('record più recente senza descrizione non nasconde "rabbia"', () {
+    final dogs = [testDog(id: 'fido')];
+    final health = [
+      testHealth(
+        id: 'a',
+        descrizione: 'rabbia',
+        data: DateTime(2025, 1, 1),
+        prossimaScadenza: DateTime(2026, 1, 1),
+      ),
+      testHealth(id: 'b', descrizione: '', data: DateTime(2026, 2, 1)),
+    ];
+    expect(promemoriaSanitari(dogs, health).map((r) => r.id), ['a']);
   });
 }
