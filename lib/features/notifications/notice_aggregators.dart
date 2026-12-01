@@ -10,6 +10,7 @@ import '../../ui/icons.dart';
 import '../../ui/tokens.dart';
 import '../dashboard/home_aggregators.dart';
 import '../dogs/dog_labels.dart';
+import '../dogs/health_due.dart';
 import '../dogs/health_labels.dart';
 
 enum NoticeSeverity { urgente, daFare, info }
@@ -106,19 +107,13 @@ List<AppNotice> _scadenze(
   DateTime today,
 ) {
   final out = <AppNotice>[];
-  for (final record in health) {
-    final scadenza = record.prossimaScadenza;
-    if (scadenza == null) {
-      continue;
-    }
+  for (final record in promemoriaSanitari(dogs, health)) {
+    final scadenza = record.prossimaScadenza!;
     final day = dateOnly(scadenza);
     if (!day.isBefore(today)) {
       continue;
     }
-    final dog = _liveDog(dogs, record.dogId);
-    if (dog == null) {
-      continue;
-    }
+    final dog = dogs.firstWhere((d) => d.id == record.dogId);
     final days = today.difference(day).inDays;
     final nome = dogDisplayName(dog.nome);
     out.add(
@@ -220,8 +215,8 @@ List<AppNotice> _richieste(
       continue;
     }
     final nome = dogNameById(dogs, adoption.dogId);
-    final who =
-        '${adoption.richiedente.nome} ${adoption.richiedente.cognome}'.trim();
+    final who = '${adoption.richiedente.nome} ${adoption.richiedente.cognome}'
+        .trim();
     out.add(
       AppNotice(
         id: 'req-${adoption.id}',
@@ -236,13 +231,4 @@ List<AppNotice> _richieste(
     );
   }
   return out;
-}
-
-Dog? _liveDog(List<Dog> dogs, String id) {
-  for (final dog in dogs) {
-    if (dog.id == id && !dog.archiviato) {
-      return dog;
-    }
-  }
-  return null;
 }

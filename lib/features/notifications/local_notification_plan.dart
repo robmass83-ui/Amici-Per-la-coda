@@ -5,9 +5,15 @@ import '../../data/models/enums.dart';
 import '../../data/models/health_record.dart';
 import '../dashboard/home_aggregators.dart';
 import '../dogs/dog_labels.dart';
+import '../dogs/health_due.dart';
 import '../dogs/health_labels.dart';
 
 const localNoticeHour = 8;
+
+/// Basi degli id delle notifiche: l'id è la base più la posizione nella lista
+/// ordinata, mai un hash (che andrebbe in collisione).
+const healthBaseId = 2000;
+const preaffidoBaseId = 9000;
 
 enum LocalNoticeRepeat { none, daily, weeklyMonday }
 
@@ -91,20 +97,20 @@ List<PlannedNotification> buildLocalNotificationPlan({
 
   if (switches.scadenzeSanitarie) {
     final due = <_HealthDue>[];
-    for (final record in health) {
-      final scadenza = record.prossimaScadenza;
-      if (scadenza == null) {
-        continue;
-      }
-      final dog = _liveDog(dogs, record.dogId);
-      if (dog == null) {
-        continue;
-      }
-      final day = dateOnly(scadenza);
+    final records = promemoriaSanitari(dogs, health)
+      ..sort((a, b) {
+        final byDay = dateOnly(a.prossimaScadenza!)
+            .compareTo(dateOnly(b.prossimaScadenza!));
+        return byDay != 0 ? byDay : a.id.compareTo(b.id);
+      });
+    var healthIndex = 0;
+    for (final record in records) {
+      final dog = dogs.firstWhere((d) => d.id == record.dogId);
+      final day = dateOnly(record.prossimaScadenza!);
       if (day.isAfter(today)) {
         out.add(
           PlannedNotification(
-            id: _healthId(record.id),
+            id: healthBaseId + healthIndex++,
             at: atEight(day),
             title: _healthTitle(record.tipo),
             body: _healthBody(dog, record, today: day),
@@ -123,7 +129,14 @@ List<PlannedNotification> buildLocalNotificationPlan({
   if (switches.scadenzaPreaffidi) {
     final limit = today.add(const Duration(days: 7));
     final due = <Adoption>[];
-    for (final adoption in adoptions) {
+    final sortedAdoptions = [...adoptions]
+      ..sort((a, b) {
+        final byDay = (a.preaffidoAl ?? a.dataRichiesta).compareTo(
+          b.preaffidoAl ?? b.dataRichiesta,
+        );
+        return byDay != 0 ? byDay : a.id.compareTo(b.id);
+      });
+    for (final adoption in sortedAdoptions) {
       if (adoption.stato != AdoptionStato.preaffido) {
         continue;
       }
@@ -142,7 +155,7 @@ List<PlannedNotification> buildLocalNotificationPlan({
       final nome = dogNameById(dogs, adoption.dogId);
       out.add(
         PlannedNotification(
-          id: _preId(adoption.id),
+          id: preaffidoBaseId + due.indexOf(adoption),
           at: digestAt,
           title: 'Preaffido in scadenza',
           body: nome.isEmpty
@@ -191,13 +204,9 @@ List<PlannedNotification> buildLocalNotificationPlan({
   }
 
   if (switches.riepilogoSettimanale) {
-    final nHealth = health.where((record) {
-      final scadenza = record.prossimaScadenza;
-      if (scadenza == null) {
-        return false;
-      }
-      return !dateOnly(scadenza).isAfter(today);
-    }).length;
+    final nHealth = promemoriaSanitari(dogs, health)
+        .where((record) => !dateOnly(record.prossimaScadenza!).isAfter(today))
+        .length;
     out.add(
       PlannedNotification(
         id: 1001,
@@ -267,17 +276,4 @@ String _healthBody(Dog dog, HealthRecord record, {required DateTime today}) {
   }
   final days = today.difference(day).inDays;
   return '$nome · $tipo scaduto da $days gg';
-}
-
-int _healthId(String id) => 2000 + (id.hashCode.abs() % 7000);
-
-int _preId(String id) => 9000 + (id.hashCode.abs() % 900);
-
-Dog? _liveDog(List<Dog> dogs, String id) {
-  for (final dog in dogs) {
-    if (dog.id == id && !dog.archiviato) {
-      return dog;
-    }
-  }
-  return null;
 }

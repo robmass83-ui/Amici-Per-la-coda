@@ -9,6 +9,7 @@ import '../../data/models/health_record.dart';
 import '../../ui/icons.dart';
 import '../../ui/tokens.dart';
 import '../dogs/dog_labels.dart';
+import '../dogs/health_due.dart';
 import '../dogs/health_labels.dart';
 import '../dogs/tab_labels.dart';
 
@@ -49,7 +50,8 @@ class CalendarEvent {
 DateTime calendarDay(DateTime value) =>
     DateTime(value.year, value.month, value.day);
 
-bool sameCalendarDay(DateTime a, DateTime b) => calendarDay(a) == calendarDay(b);
+bool sameCalendarDay(DateTime a, DateTime b) =>
+    calendarDay(a) == calendarDay(b);
 
 /// Lunedì-domenica, sempre 42 celle (6 settimane), mesi adiacenti inclusi.
 List<DateTime> monthGridDays(DateTime month) {
@@ -106,10 +108,7 @@ List<CalendarEvent> upcomingEvents(
   return next.sublist(0, max);
 }
 
-Set<CalendarDotKind> calendarDotsOn(
-  List<CalendarEvent> events,
-  DateTime day,
-) {
+Set<CalendarDotKind> calendarDotsOn(List<CalendarEvent> events, DateTime day) {
   return {
     for (final event in events)
       if (sameCalendarDay(event.at, day) && event.dot != null) event.dot!,
@@ -171,15 +170,9 @@ List<CalendarEvent> _fromAppointments(
 
 List<CalendarEvent> _fromHealth(List<HealthRecord> health, List<Dog> dogs) {
   final out = <CalendarEvent>[];
-  for (final record in health) {
-    final scadenza = record.prossimaScadenza;
-    if (scadenza == null) {
-      continue;
-    }
-    final dog = _liveDog(dogs, record.dogId);
-    if (dog == null) {
-      continue;
-    }
+  for (final record in promemoriaSanitari(dogs, health)) {
+    final scadenza = record.prossimaScadenza!;
+    final dog = dogs.firstWhere((d) => d.id == record.dogId);
     final nome = dogDisplayName(dog.nome);
     final head = record.descrizione.trim().isEmpty
         ? healthTipoLabel(record.tipo)
@@ -285,13 +278,4 @@ String _dogName(List<Dog> dogs, String? id) {
     }
   }
   return '';
-}
-
-Dog? _liveDog(List<Dog> dogs, String id) {
-  for (final dog in dogs) {
-    if (dog.id == id && !dog.archiviato) {
-      return dog;
-    }
-  }
-  return null;
 }

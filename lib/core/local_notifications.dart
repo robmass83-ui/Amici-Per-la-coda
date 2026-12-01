@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
@@ -77,11 +79,27 @@ class RecordingLocalNotifications implements LocalNotifications {
   }
 }
 
+/// Programma una singola notifica; separato dal plugin per poterlo sostituire
+/// nei test.
+typedef ScheduleOne = Future<void> Function(
+  PlannedNotification item,
+  AndroidScheduleMode mode,
+);
+
 class PluginLocalNotifications implements LocalNotifications {
-  PluginLocalNotifications([FlutterLocalNotificationsPlugin? plugin])
-    : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+  PluginLocalNotifications([
+    FlutterLocalNotificationsPlugin? plugin,
+    @visibleForTesting this.scheduleOne,
+    @visibleForTesting DateTime Function()? clock,
+    @visibleForTesting Future<void> Function()? cancel,
+  ]) : _plugin = plugin ?? FlutterLocalNotificationsPlugin(),
+       _clock = clock ?? DateTime.now,
+       _cancel = cancel;
 
   final FlutterLocalNotificationsPlugin _plugin;
+  final ScheduleOne? scheduleOne;
+  final DateTime Function() _clock;
+  final Future<void> Function()? _cancel;
 
   static const _details = NotificationDetails(
     android: AndroidNotificationDetails(
@@ -115,26 +133,52 @@ class PluginLocalNotifications implements LocalNotifications {
   }
 
   @override
-  Future<void> cancelAll() => _plugin.cancelAll();
+  Future<void> cancelAll() => (_cancel ?? _plugin.cancelAll)();
 
+  Future<void> _scheduleOne(
+    PlannedNotification item,
+    AndroidScheduleMode mode,
+  ) {
+    final override = scheduleOne;
+    if (override != null) {
+      return override(item, mode);
+    }
+    return _plugin.zonedSchedule(
+      id: item.id,
+      title: item.title,
+      body: item.body,
+      scheduledDate: eightAmInRome(item.at),
+      notificationDetails: _details,
+      androidScheduleMode: mode,
+      payload: item.payload,
+      matchDateTimeComponents: switch (item.repeat) {
+        LocalNoticeRepeat.none => null,
+        LocalNoticeRepeat.daily => DateTimeComponents.time,
+        LocalNoticeRepeat.weeklyMonday => DateTimeComponents.dayOfWeekAndTime,
+      },
+    );
+  }
+
+  /// Una voce che fallisce non deve far perdere le altre: ogni voce ha il suo
+  /// try/catch; senza permesso per gli allarmi esatti si ripiega su quelli
+  /// inesatti.
   @override
   Future<void> scheduleAll(List<PlannedNotification> plan) async {
     await cancelAll();
+    final now = _clock();
     for (final item in plan) {
-      await _plugin.zonedSchedule(
-        id: item.id,
-        title: item.title,
-        body: item.body,
-        scheduledDate: eightAmInRome(item.at),
-        notificationDetails: _details,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        payload: item.payload,
-        matchDateTimeComponents: switch (item.repeat) {
-          LocalNoticeRepeat.none => null,
-          LocalNoticeRepeat.daily => DateTimeComponents.time,
-          LocalNoticeRepeat.weeklyMonday => DateTimeComponents.dayOfWeekAndTime,
-        },
-      );
+      if (item.repeat == LocalNoticeRepeat.none && item.at.isBefore(now)) {
+        continue;
+      }
+      try {
+        try {
+          await _scheduleOne(item, AndroidScheduleMode.exactAllowWhileIdle);
+        } on PlatformException {
+          await _scheduleOne(item, AndroidScheduleMode.inexactAllowWhileIdle);
+        }
+      } catch (error) {
+        debugPrint('Notifica ${item.id} non programmata: $error');
+      }
     }
   }
 }

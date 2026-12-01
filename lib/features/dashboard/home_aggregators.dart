@@ -8,6 +8,7 @@ import '../../data/models/health_record.dart';
 import '../../data/models/shelter_box.dart';
 import '../../ui/icons.dart';
 import '../dogs/dog_labels.dart';
+import '../dogs/health_due.dart';
 import '../dogs/health_labels.dart';
 import '../dogs/tab_labels.dart';
 
@@ -33,11 +34,7 @@ class TodoItem {
   final String? adoptionId;
 }
 
-enum OccupancyKind {
-  sottoCapienza,
-  oltreCapienza,
-  nonConfigurato,
-}
+enum OccupancyKind { sottoCapienza, oltreCapienza, nonConfigurato }
 
 class OccupancyDisplay {
   const OccupancyDisplay({
@@ -132,10 +129,7 @@ bool boxContaNeiPosti(ShelterBox box) {
   return !box.inManutenzione && box.tipo == BoxTipo.normale;
 }
 
-int postiTotaliDi(
-  List<ShelterBox> boxes, {
-  int capienzaAutorizzata = 0,
-}) {
+int postiTotaliDi(List<ShelterBox> boxes, {int capienzaAutorizzata = 0}) {
   if (boxes.isEmpty) {
     return capienzaAutorizzata;
   }
@@ -200,14 +194,15 @@ List<Dog> ultimiArriviDi(List<Dog> dogs, {int max = 3}) {
 }
 
 List<Adoption> richiesteAperteDi(List<Adoption> adoptions, {int max = 2}) {
-  final open = adoptions
-      .where(
-        (item) =>
-            item.stato == AdoptionStato.ricevuta ||
-            item.stato == AdoptionStato.colloquio,
-      )
-      .toList()
-    ..sort((a, b) => b.dataRichiesta.compareTo(a.dataRichiesta));
+  final open =
+      adoptions
+          .where(
+            (item) =>
+                item.stato == AdoptionStato.ricevuta ||
+                item.stato == AdoptionStato.colloquio,
+          )
+          .toList()
+        ..sort((a, b) => b.dataRichiesta.compareTo(a.dataRichiesta));
   if (open.length <= max) {
     return open;
   }
@@ -263,19 +258,12 @@ List<TodoItem> _scadenzeScadute(
   DateTime today,
 ) {
   final out = <TodoItem>[];
-  for (final record in health) {
-    final scadenza = record.prossimaScadenza;
-    if (scadenza == null) {
-      continue;
-    }
-    final day = dateOnly(scadenza);
+  for (final record in promemoriaSanitari(dogs, health)) {
+    final day = dateOnly(record.prossimaScadenza!);
     if (!day.isBefore(today)) {
       continue;
     }
-    final dog = _liveDog(dogs, record.dogId);
-    if (dog == null) {
-      continue;
-    }
+    final dog = dogs.firstWhere((d) => d.id == record.dogId);
     final days = today.difference(day).inDays;
     out.add(
       TodoItem(
@@ -374,8 +362,8 @@ List<TodoItem> _richiesteFerme(
       continue;
     }
     final nome = dogNameById(dogs, adoption.dogId);
-    final who =
-        '${adoption.richiedente.nome} ${adoption.richiedente.cognome}'.trim();
+    final who = '${adoption.richiedente.nome} ${adoption.richiedente.cognome}'
+        .trim();
     out.add(
       TodoItem(
         icon: AppIcons.richieste,
@@ -391,15 +379,6 @@ List<TodoItem> _richiesteFerme(
   return out;
 }
 
-Dog? _liveDog(List<Dog> dogs, String id) {
-  for (final dog in dogs) {
-    if (dog.id == id && !dog.archiviato) {
-      return dog;
-    }
-  }
-  return null;
-}
-
 HomeSummary buildHomeSummary({
   required List<Dog> dogs,
   required List<ShelterBox> boxes,
@@ -410,10 +389,7 @@ HomeSummary buildHomeSummary({
   int capienzaAutorizzata = 0,
 }) {
   final cani = caniInRifugioDi(dogs);
-  final posti = postiTotaliDi(
-    boxes,
-    capienzaAutorizzata: capienzaAutorizzata,
-  );
+  final posti = postiTotaliDi(boxes, capienzaAutorizzata: capienzaAutorizzata);
   return HomeSummary(
     caniInRifugio: cani,
     postiTotali: posti,
@@ -440,7 +416,9 @@ HomeSummary buildHomeSummary({
 }
 
 String richiestaStatoDescrittivo(Adoption adoption, DateTime now) {
-  final days = dateOnly(now).difference(dateOnly(adoption.dataRichiesta)).inDays;
+  final days = dateOnly(now)
+      .difference(dateOnly(adoption.dataRichiesta))
+      .inDays;
   final stato = adoptionStatoLabel(adoption.stato).toLowerCase();
   if (days <= 0) {
     return 'Inviata oggi · $stato';
