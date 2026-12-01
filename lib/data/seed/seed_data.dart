@@ -76,7 +76,7 @@ Future<SeedReport> runSeed(FirebaseFirestore db) async {
     await volunteers.save(item);
   }
   for (final item in dogList) {
-    await dogs.save(item);
+    await dogs.create(item);
   }
   for (final item in boxList) {
     await boxes.save(item);

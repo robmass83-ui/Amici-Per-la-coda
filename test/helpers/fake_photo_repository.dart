@@ -130,7 +130,7 @@ class InMemoryPhotoRepository implements PhotoRepository {
     }
     final dog = await dogsRepo.getById(dogId);
     if (dog != null) {
-      await dogsRepo.save(dog.withFotoCopertinaId(photoId));
+      await dogsRepo.replace(dog.withFotoCopertinaId(photoId));
     }
   }
 
@@ -144,7 +144,7 @@ class InMemoryPhotoRepository implements PhotoRepository {
       return;
     }
     final next = dog.fotoCount + delta;
-    await dogsRepo.save(dog.copyWith(fotoCount: next < 0 ? 0 : next));
+    await dogsRepo.replace(dog.copyWith(fotoCount: next < 0 ? 0 : next));
   }
 
   @override
@@ -166,7 +166,7 @@ class InMemoryPhotoRepository implements PhotoRepository {
       if (rest.isEmpty) {
         final dog = await dogs?.getById(removed.dogId);
         if (dog != null) {
-          await dogs?.save(dog.withFotoCopertinaId(null));
+          await dogs?.replace(dog.withFotoCopertinaId(null));
         }
       } else {
         await setCover(removed.dogId, rest.first.id);

@@ -58,10 +58,7 @@ class FirestoreDogRepository implements DogRepository {
   }
 
   Stream<bool> watchAllFromCache() {
-    return freshnessFromCacheFlags(
-      watchAllFromCacheFlags(),
-      confirmDogsServer,
-    );
+    return freshnessFromCacheFlags(watchAllFromCacheFlags(), confirmDogsServer);
   }
 
   @override
@@ -74,7 +71,16 @@ class FirestoreDogRepository implements DogRepository {
   }
 
   @override
-  Future<void> save(Dog dog) => _col.doc(dog.id).set(dog.toMap());
+  Future<void> create(Dog dog) => _col.doc(dog.id).set(dog.toMap());
+
+  /// Merge: i campi assenti restano come sono, i `null` espliciti di
+  /// `toMap()` svuotano i campi svuotati dall'utente.
+  @override
+  Future<void> save(Dog dog) {
+    final data = dog.toMap()
+      ..removeWhere((key, _) => dogFieldsOwnedElsewhere.contains(key));
+    return _col.doc(dog.id).set(data, SetOptions(merge: true));
+  }
 
   @override
   Future<void> delete(String id) => _col.doc(id).delete();
@@ -334,12 +340,28 @@ class FirestoreWeightRepository implements WeightRepository {
         });
   }
 
+  /// Il peso attuale del cane è quello con la data più recente: un peso
+  /// storico non lo sostituisce.
   @override
   Future<void> save(Weight weight) async {
+    final existing = await _db
+        .collection('weights')
+        .where('dogId', isEqualTo: weight.dogId)
+        .get();
+    var latest = weight;
+    for (final doc in existing.docs) {
+      if (doc.id == weight.id) {
+        continue;
+      }
+      final other = Weight.fromMap(doc.id, doc.data());
+      if (other.data.isAfter(latest.data)) {
+        latest = other;
+      }
+    }
     final batch = _db.batch();
     batch.set(_db.collection('weights').doc(weight.id), weight.toMap());
     batch.update(_db.collection('dogs').doc(weight.dogId), {
-      'pesoKg': weight.kg,
+      'pesoKg': latest.kg,
       'updatedAt': dateTimeTo(weight.audit.updatedAt),
       'updatedBy': weight.audit.updatedBy,
     });

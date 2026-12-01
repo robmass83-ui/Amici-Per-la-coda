@@ -18,9 +18,20 @@ import '../models/vendor.dart';
 import '../models/volunteer.dart';
 import '../models/weight.dart';
 
+/// Campi del cane scritti solo dai pesi e dalle foto: `DogRepository.save`
+/// non li sovrascrive, così una scheda vecchia non annulla le modifiche
+/// fatte altrove.
+const dogFieldsOwnedElsewhere = {'pesoKg', 'fotoCopertinaId', 'fotoCount'};
+
 abstract interface class DogRepository {
   Stream<List<Dog>> watchAll();
   Future<Dog?> getById(String id);
+
+  /// Scheda nuova: scrive tutti i campi.
+  Future<void> create(Dog dog);
+
+  /// Modifica di una scheda esistente. Non tocca `pesoKg`, `fotoCopertinaId`
+  /// e `fotoCount`: li aggiornano solo pesi e foto, anche da altri telefoni.
   Future<void> save(Dog dog);
   Future<void> delete(String id);
   Future<void> ripristina(String id, {required String autoreId, DateTime? now});

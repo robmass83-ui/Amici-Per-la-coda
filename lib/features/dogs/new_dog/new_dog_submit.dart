@@ -82,7 +82,7 @@ Future<NewDogSubmitResult> submitNewDog({
     ],
     audit: audit,
   );
-  await dogs.save(dog);
+  await dogs.create(dog);
 
   if (peso != null && weights != null) {
     await weights.save(

@@ -185,10 +185,11 @@ class _DogDetailPageState extends ConsumerState<DogDetailPage>
       archiviato: false,
       pubblicato: false,
       clearFotoCopertinaId: true,
+      fotoCount: 0,
       clearDataPubblicazione: true,
       audit: Audit.seed(now, by: uid),
     );
-    await repo.save(copy);
+    await repo.create(copy);
     if (!mounted) {
       return;
     }
@@ -504,12 +505,7 @@ class _DogHero extends StatelessWidget {
         dog.provenienza.isEmpty ? '—' : dog.provenienza,
         null,
       ),
-      (
-        AppIcons.data,
-        'Data di ingresso',
-        dogIngressoLabel(dog),
-        null,
-      ),
+      (AppIcons.data, 'Data di ingresso', dogIngressoLabel(dog), null),
     ];
 
     return [
@@ -655,14 +651,14 @@ class _StatGrid extends ConsumerWidget {
                 value: dogSituazioneValue(dog),
                 onTap: canWrite
                     ? () => showSituazioneSheet(
-                          context: context,
-                          dog: dog,
-                          onSave: (sterilizzato, data) {
-                            unawaited(
-                              _saveSituazione(ref, dog, sterilizzato, data),
-                            );
-                          },
-                        )
+                        context: context,
+                        dog: dog,
+                        onSave: (sterilizzato, data) {
+                          unawaited(
+                            _saveSituazione(ref, dog, sterilizzato, data),
+                          );
+                        },
+                      )
                     : null,
               ),
             ),
@@ -677,12 +673,12 @@ class _StatGrid extends ConsumerWidget {
                 value: yesNo(dog.adottabile),
                 onTap: canWrite
                     ? () => showAdottabileSheet(
-                          context: context,
-                          dog: dog,
-                          onSave: (adottabile) {
-                            unawaited(_saveAdottabile(ref, dog, adottabile));
-                          },
-                        )
+                        context: context,
+                        dog: dog,
+                        onSave: (adottabile) {
+                          unawaited(_saveAdottabile(ref, dog, adottabile));
+                        },
+                      )
                     : null,
               ),
             ),

@@ -6,10 +6,8 @@ import 'package:amici_per_la_coda/data/repositories/data_repositories.dart';
 import 'fake_dog_repository.dart';
 
 class InMemoryWeightRepository implements WeightRepository {
-  InMemoryWeightRepository([
-    List<Weight> items = const [],
-    this.dogs,
-  ]) : _items = List.of(items);
+  InMemoryWeightRepository([List<Weight> items = const [], this.dogs])
+    : _items = List.of(items);
 
   final List<Weight> _items;
   final InMemoryDogRepository? dogs;
@@ -30,14 +28,19 @@ class InMemoryWeightRepository implements WeightRepository {
   @override
   Future<void> save(Weight weight) async {
     _items.removeWhere((item) => item.id == weight.id);
+    // Come Firestore: il peso attuale è quello con la data più recente.
+    var latest = weight;
+    for (final other in _of(weight.dogId)) {
+      if (other.data.isAfter(latest.data)) {
+        latest = other;
+      }
+    }
     _items.add(weight);
     final dogsRepo = dogs;
     if (dogsRepo != null) {
       final dog = await dogsRepo.getById(weight.dogId);
       if (dog != null) {
-        await dogsRepo.save(
-          dog.withPesoKg(weight.kg, audit: weight.audit),
-        );
+        await dogsRepo.replace(dog.withPesoKg(latest.kg, audit: weight.audit));
       }
     }
     _controller.add(List<Weight>.unmodifiable(_items));
@@ -60,7 +63,7 @@ class InMemoryWeightRepository implements WeightRepository {
       final latest = remaining.isEmpty ? null : remaining.last;
       final dog = await dogsRepo.getById(dogId);
       if (dog != null) {
-        await dogsRepo.save(dog.withPesoKg(latest?.kg));
+        await dogsRepo.replace(dog.withPesoKg(latest?.kg));
       }
     }
     _controller.add(List<Weight>.unmodifiable(_items));

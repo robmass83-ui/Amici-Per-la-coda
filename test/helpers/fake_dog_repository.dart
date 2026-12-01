@@ -29,7 +29,37 @@ class InMemoryDogRepository implements DogRepository {
   }
 
   @override
+  Future<void> create(Dog dog) => replace(dog);
+
+  /// Come Firestore: merge senza `pesoKg`, `fotoCopertinaId`, `fotoCount`
+  /// (restano quelli già salvati).
+  @override
   Future<void> save(Dog dog) async {
+    final current = await getById(dog.id);
+    if (current == null) {
+      // Firestore con merge crea il documento senza quei campi.
+      return replace(
+        dog.copyWith(
+          clearPesoKg: true,
+          clearFotoCopertinaId: true,
+          fotoCount: 0,
+        ),
+      );
+    }
+    return replace(
+      dog.copyWith(
+        pesoKg: current.pesoKg,
+        clearPesoKg: current.pesoKg == null,
+        fotoCopertinaId: current.fotoCopertinaId,
+        clearFotoCopertinaId: current.fotoCopertinaId == null,
+        fotoCount: current.fotoCount,
+      ),
+    );
+  }
+
+  /// Scrittura completa, per i fake di foto e pesi che aggiornano i loro
+  /// campi dedicati (in Firestore: `update` mirato).
+  Future<void> replace(Dog dog) async {
     _dogs.removeWhere((item) => item.id == dog.id);
     _dogs.add(dog);
     _controller.add(List<Dog>.from(_dogs));
