@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -12,7 +13,12 @@ import {
   withExtractedZip,
 } from './documenti_cani.mjs';
 
-test('lo zip ha 39 PDF, un chip ciascuno, tutti sotto 700 KB', () => {
+const HAS_REAL_ZIP = existsSync(DEFAULT_DOCUMENTI_ZIP)
+  && existsSync(new URL('../../backend/scripts/cani.csv', import.meta.url));
+const realZipTest = (name, fn) =>
+  HAS_REAL_ZIP ? test(name, fn) : test(name, { skip: 'zip/CSV reali assenti (non nel repo)' }, fn);
+
+realZipTest('lo zip ha 39 PDF, un chip ciascuno, tutti sotto 700 KB', () => {
   withExtractedZip(DEFAULT_DOCUMENTI_ZIP, (dir) => {
     const plan = buildDocumentiPlan(dir);
     assert.deepEqual(plan.errors, []);

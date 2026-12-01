@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -27,7 +27,13 @@ import {
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const NOW = new Date('2026-09-11T12:00:00Z');
-const csvBundle = loadCsvBundle(ROOT);
+// I CSV reali (dati personali) non sono nel repo pubblico: i test che li
+// usano girano solo sulla macchina che li ha in `import/`.
+const HAS_REAL_CSV = ['cani_rifugio.csv', 'cani_facebook.csv', 'foto_facebook.csv']
+  .every((name) => existsSync(join(ROOT, 'import', name)));
+const csvBundle = HAS_REAL_CSV ? loadCsvBundle(ROOT) : null;
+const realCsvTest = (name, fn) =>
+  HAS_REAL_CSV ? test(name, fn) : test(name, { skip: 'CSV reali assenti (non nel repo)' }, fn);
 const SOLO_FOTO = [
   'Aramis',
   'Diana',
@@ -90,7 +96,7 @@ function ctx(db, plan, extra = {}) {
   };
 }
 
-test('1. --dry-run sui CSV reali: 49+98 creazioni, 8 solo foto, 267 foto, 0 errori, nessuna scrittura', async () => {
+realCsvTest('1. --dry-run sui CSV reali: 49+98 creazioni, 8 solo foto, 267 foto, 0 errori, nessuna scrittura', async () => {
   const photoDir = join(ROOT, 'import', 'foto');
   const plan = buildPlan(csvBundle, { photoDir });
   const db = new MemoryDb();
@@ -124,7 +130,7 @@ test('1. --dry-run sui CSV reali: 49+98 creazioni, 8 solo foto, 267 foto, 0 erro
   assert.equal(await countCollection(db, 'notes'), before.notes);
 });
 
-test('2. Dopo --dogs: 147 cani; gli 8 solo_foto non creano nulla e restano invariati', async () => {
+realCsvTest('2. Dopo --dogs: 147 cani; gli 8 solo_foto non creano nulla e restano invariati', async () => {
   const plan = buildPlan(csvBundle, { photoDir: join(ROOT, 'import', 'foto') });
   const db = new MemoryDb();
 
@@ -155,7 +161,7 @@ test('2. Dopo --dogs: 147 cani; gli 8 solo_foto non creano nulla e restano invar
   }
 });
 
-test('3. Rilanciare --dogs non cambia il numero di documenti', async () => {
+realCsvTest('3. Rilanciare --dogs non cambia il numero di documenti', async () => {
   const plan = buildPlan(csvBundle, { photoDir: join(ROOT, 'import', 'foto') });
   const db = new MemoryDb();
   await importDogs(ctx(db, plan));
@@ -167,7 +173,7 @@ test('3. Rilanciare --dogs non cambia il numero di documenti', async () => {
   assert.equal(await countCollection(db, 'notes'), notes);
 });
 
-test('4. Ogni full ≤ 450 KB WebP e ≥ 900 px sul lato lungo; ogni thumb ≤ 12 KB', async () => {
+realCsvTest('4. Ogni full ≤ 450 KB WebP e ≥ 900 px sul lato lungo; ogni thumb ≤ 12 KB', async () => {
   const photoDir = await ensureGeneratedPhotos();
   const db = new MemoryDb();
   const plan = buildPlan(csvBundle, { photoDir });
@@ -214,7 +220,7 @@ test('4. Ogni full ≤ 450 KB WebP e ≥ 900 px sul lato lungo; ogni thumb ≤ 1
   }
 });
 
-test('5. Gli 8 solo_foto hanno le foto in più e la stessa copertina di prima', async () => {
+realCsvTest('5. Gli 8 solo_foto hanno le foto in più e la stessa copertina di prima', async () => {
   const photoDir = await ensureGeneratedPhotos();
   const db = new MemoryDb();
   const plan = buildPlan(csvBundle, { photoDir });
@@ -253,7 +259,7 @@ test('5. Gli 8 solo_foto hanno le foto in più e la stessa copertina di prima', 
   }
 });
 
-test('6. --verify: nessuna foto orfana, nessuna copertina inesistente', async () => {
+realCsvTest('6. --verify: nessuna foto orfana, nessuna copertina inesistente', async () => {
   const photoDir = await ensureGeneratedPhotos();
   const db = new MemoryDb();
   const plan = buildPlan(csvBundle, { photoDir });
@@ -284,7 +290,7 @@ test('6. --verify: nessuna foto orfana, nessuna copertina inesistente', async ()
   assert.ok(bad.missingCovers.some((item) => item.fotoCopertinaId === 'copertina_fantasma'));
 });
 
-test('7. --restore riporta un cane cancellato a mano', async () => {
+realCsvTest('7. --restore riporta un cane cancellato a mano', async () => {
   const db = new MemoryDb();
   const plan = buildPlan(csvBundle, { photoDir: join(ROOT, 'import', 'foto') });
   await importDogs(ctx(db, plan));
@@ -300,7 +306,7 @@ test('7. --restore riporta un cane cancellato a mano', async () => {
   assert.equal(restored.data().nome, 'Orso');
 });
 
-test('8. backup serializza i bytes delle foto senza esplodere il Buffer', async () => {
+realCsvTest('8. backup serializza i bytes delle foto senza esplodere il Buffer', async () => {
   const photoDir = await ensureGeneratedPhotos();
   const db = new MemoryDb();
   const plan = buildPlan(csvBundle, { photoDir });

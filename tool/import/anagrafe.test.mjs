@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -12,7 +13,11 @@ import {
   titleCaseName,
 } from './anagrafe.mjs';
 
-test('il CSV anagrafe ha 39 cani, 39 chip distinti e date a mezzogiorno UTC', () => {
+const HAS_REAL_ANAGRAFE = existsSync(new URL('../../backend/scripts/cani.csv', import.meta.url));
+const realAnagrafeTest = (name, fn) =>
+  HAS_REAL_ANAGRAFE ? test(name, fn) : test(name, { skip: 'CSV reale assente (non nel repo)' }, fn);
+
+realAnagrafeTest('il CSV anagrafe ha 39 cani, 39 chip distinti e date a mezzogiorno UTC', () => {
   const plan = buildAnagrafePlan(loadAnagrafeBundle());
   assert.deepEqual(plan.errors, []);
   assert.equal(plan.dogs.length, EXPECTED_DOGS);

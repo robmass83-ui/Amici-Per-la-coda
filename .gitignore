@@ -91,3 +91,10 @@ import/anagrafe_src/
 
 # Backup Firestore locale (dati personali + authTokens)
 /backups/
+
+# Dati personali reali: mai nel repo pubblico
+docs/documenti-cani.zip
+import/cani_facebook.csv
+import/cani_rifugio.csv
+import/foto_facebook.csv
+backend/scripts/cani.csv
