@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/format_it.dart';
 import '../../data/data_providers.dart';
 import '../../data/models/documento_contabile.dart';
+import '../../data/repositories/contabilita_repository.dart';
 import '../../router.dart';
 import '../../ui/components/app_button.dart';
 import '../../ui/components/app_sheet.dart';
@@ -63,6 +64,10 @@ class AnnoContabilePage extends ConsumerStatefulWidget {
 class _AnnoContabilePageState extends ConsumerState<AnnoContabilePage> {
   String _ricerca = '';
   String? _erroreExport;
+  bool _esportando = false;
+  ContabilitaRepository? _streamRepo;
+  int? _streamAnno;
+  Stream<List<DocumentoContabile>>? _stream;
   FiltriContabilita _filtri = const FiltriContabilita(
     nome: '',
     tipologia: null,
@@ -97,11 +102,26 @@ class _AnnoContabilePageState extends ConsumerState<AnnoContabilePage> {
     }
   }
 
+  Stream<List<DocumentoContabile>> _streamDi(ContabilitaRepository repo) {
+    if (_stream == null ||
+        !identical(_streamRepo, repo) ||
+        _streamAnno != widget.anno) {
+      _streamRepo = repo;
+      _streamAnno = widget.anno;
+      _stream = repo.watchAnno(widget.anno);
+    }
+    return _stream!;
+  }
+
   Future<void> _esporta(List<DocumentoContabile> documenti) async {
+    if (_esportando) {
+      return;
+    }
     final repo = ref.read(contabilitaRepositoryProvider);
     if (repo == null) {
       return;
     }
+    _esportando = true;
     setState(() => _erroreExport = null);
     try {
       final bytes = await esportaZipAnno(
@@ -121,6 +141,8 @@ class _AnnoContabilePageState extends ConsumerState<AnnoContabilePage> {
       if (mounted) {
         setState(() => _erroreExport = error.toString());
       }
+    } finally {
+      _esportando = false;
     }
   }
 
@@ -135,7 +157,7 @@ class _AnnoContabilePageState extends ConsumerState<AnnoContabilePage> {
     final puoAggiungere = canCreateNotes(volunteer);
 
     return StreamBuilder<List<DocumentoContabile>>(
-      stream: repo.watchAnno(widget.anno),
+      stream: _streamDi(repo),
       builder: (context, snapshot) {
         final documentiDellAnno = snapshot.data ?? const [];
         final ordinati = ordinaArchivio(documentiDellAnno);

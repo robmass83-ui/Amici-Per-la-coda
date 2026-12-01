@@ -16,6 +16,7 @@ import 'package:printing/printing.dart';
 
 import '../../data/data_providers.dart';
 import '../../data/models/documento_contabile.dart';
+import '../../data/repositories/contabilita_repository.dart';
 import '../../ui/components/app_button.dart';
 import '../../ui/components/app_header.dart';
 import '../../ui/tokens.dart';
@@ -24,7 +25,7 @@ import '../dogs/edit_permissions.dart';
 import 'contabilita_logic.dart';
 import 'documento_sheet.dart';
 
-class DocumentoContabilePage extends ConsumerWidget {
+class DocumentoContabilePage extends ConsumerStatefulWidget {
   const DocumentoContabilePage({
     super.key,
     required this.anno,
@@ -38,6 +39,47 @@ class DocumentoContabilePage extends ConsumerWidget {
   static const eliminaKey = Key('contabilita-elimina');
   static const condividiKey = Key('contabilita-condividi');
   static const scaricaKey = Key('contabilita-scarica');
+
+  @override
+  ConsumerState<DocumentoContabilePage> createState() =>
+      _DocumentoContabilePageState();
+}
+
+class _DocumentoContabilePageState
+    extends ConsumerState<DocumentoContabilePage> {
+  int get anno => widget.anno;
+  String get id => widget.id;
+
+  static const modificaKey = DocumentoContabilePage.modificaKey;
+  static const eliminaKey = DocumentoContabilePage.eliminaKey;
+  static const condividiKey = DocumentoContabilePage.condividiKey;
+  static const scaricaKey = DocumentoContabilePage.scaricaKey;
+
+  ContabilitaRepository? _repo;
+  Stream<List<DocumentoContabile>>? _stream;
+  Future<Uint8List>? _bytesFuture;
+  String? _bytesKey;
+
+  Stream<List<DocumentoContabile>> _streamDi(ContabilitaRepository repo) {
+    if (_stream == null || !identical(_repo, repo)) {
+      _repo = repo;
+      _stream = repo.watchAnno(anno);
+      _bytesKey = null;
+    }
+    return _stream!;
+  }
+
+  Future<Uint8List> _bytesDi(
+    ContabilitaRepository repo,
+    DocumentoContabile doc,
+  ) {
+    final key = '${doc.id}:${doc.generation}:${doc.chunkCount}';
+    if (_bytesFuture == null || _bytesKey != key) {
+      _bytesKey = key;
+      _bytesFuture = repo.loadBytes(doc.id);
+    }
+    return _bytesFuture!;
+  }
 
   Future<void> _scarica(
     WidgetRef ref,
@@ -98,14 +140,14 @@ class DocumentoContabilePage extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final repo = ref.watch(contabilitaRepositoryProvider);
     if (repo == null) {
       return const Center(child: Text('Archivio contabile non disponibile.'));
     }
     final canWrite = canWriteRecords(ref.watch(currentVolunteerProvider));
     return StreamBuilder<List<DocumentoContabile>>(
-      stream: repo.watchAnno(anno),
+      stream: _streamDi(repo),
       builder: (context, snapshot) {
         if (!snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
@@ -122,7 +164,7 @@ class DocumentoContabilePage extends ConsumerWidget {
         }
         final documento = doc;
         return FutureBuilder<Uint8List>(
-          future: repo.loadBytes(documento.id),
+          future: _bytesDi(repo, documento),
           builder: (context, bytesSnapshot) {
             final bytes = bytesSnapshot.data;
             return Column(

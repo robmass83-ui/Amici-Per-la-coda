@@ -84,34 +84,35 @@ void main() {
     );
   }
 
-  testWidgets('spostando Fenice dal box B7 al B8 entrambi i box si aggiornano', (
-    tester,
-  ) async {
-    final boxRepo = InMemoryBoxRepository(boxes);
-    final dogRepo = InMemoryDogRepository(dogs);
-    await pumpBoxes(tester, boxRepo: boxRepo, dogRepo: dogRepo);
+  testWidgets(
+    'spostando Fenice dal box B7 al B8 entrambi i box si aggiornano',
+    (tester) async {
+      final boxRepo = InMemoryBoxRepository(boxes);
+      final dogRepo = InMemoryDogRepository(dogs);
+      await pumpBoxes(tester, boxRepo: boxRepo, dogRepo: dogRepo);
 
-    expect(find.text('Fenice, Nina'), findsOneWidget);
-    expect(find.text('Libero'), findsWidgets);
+      expect(find.text('Fenice, Nina'), findsOneWidget);
+      expect(find.text('Libero'), findsWidgets);
 
-    await tester.tap(find.byKey(BoxesPage.moveKey));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(MoveDogSheet.caneKey));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('move-pick-dog-fenice')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(MoveDogSheet.boxKey));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(MoveDogSheet.destBoxKey('b8')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(MoveDogSheet.saveKey));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byKey(BoxesPage.moveKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(MoveDogSheet.caneKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('move-pick-dog-fenice')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(MoveDogSheet.boxKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(MoveDogSheet.destBoxKey('b8')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(MoveDogSheet.saveKey));
+      await tester.pumpAndSettle();
 
-    expect(occupantiDelBox(boxes[0], dogRepo.items), 1);
-    expect(occupantiDelBox(boxes[1], dogRepo.items), 1);
-    expect(find.text('Nina'), findsOneWidget);
-    expect(find.text('Fenice'), findsOneWidget);
-  });
+      expect(occupantiDelBox(boxes[0], dogRepo.items), 1);
+      expect(occupantiDelBox(boxes[1], dogRepo.items), 1);
+      expect(find.text('Nina'), findsOneWidget);
+      expect(find.text('Fenice'), findsOneWidget);
+    },
+  );
 
   testWidgets('spostando un cane oltre capienza il salvataggio è rifiutato', (
     tester,
@@ -173,7 +174,10 @@ void main() {
     await tester.tap(find.byKey(EditBoxSheet.saveKey));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(BoxesPage.cardKey('c_1')), findsOneWidget);
+    final nuovo = (await boxRepo.watchAll().first).firstWhere(
+      (b) => b.settore == 'C',
+    );
+    expect(find.byKey(BoxesPage.cardKey(nuovo.id)), findsOneWidget);
 
     await tester.tap(find.byTooltip('Indietro'));
     await tester.pumpAndSettle();
@@ -185,18 +189,17 @@ void main() {
     await tester.ensureVisible(find.byKey(DogProvenienzaFields.boxFieldKey));
     await tester.tap(find.byKey(DogProvenienzaFields.boxFieldKey));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('pick-box-c_1')), findsOneWidget);
+    expect(find.byKey(Key('pick-box-${nuovo.id}')), findsOneWidget);
     expect(find.text('C · 1'), findsOneWidget);
 
-    GoRouter.of(tester.element(find.byType(NewDogWizardPage))).go(
-      AppRoutes.dogModifica('fenice', sezione: 'provenienza'),
-    );
+    GoRouter.of(tester.element(find.byType(NewDogWizardPage)))
+        .go(AppRoutes.dogModifica('fenice', sezione: 'provenienza'));
     await tester.pumpAndSettle();
     expect(find.byType(EditDogPage), findsOneWidget);
     await tester.ensureVisible(find.byKey(DogProvenienzaFields.boxFieldKey));
     await tester.tap(find.byKey(DogProvenienzaFields.boxFieldKey));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('pick-box-c_1')), findsOneWidget);
+    expect(find.byKey(Key('pick-box-${nuovo.id}')), findsOneWidget);
     expect(find.text('C · 1'), findsOneWidget);
   });
 

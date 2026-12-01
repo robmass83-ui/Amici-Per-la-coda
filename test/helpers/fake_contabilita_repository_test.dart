@@ -175,6 +175,20 @@ void main() {
     },
   );
 
+  test(
+    'replaceFile con oggetto vecchio parte dalla generation salvata',
+    () async {
+      final original = _documento();
+      await repository.saveNuovo(original, Uint8List.fromList([1, 2, 3, 4]));
+
+      await repository.replaceFile(original, Uint8List.fromList([5]));
+      await repository.replaceFile(original, Uint8List.fromList([6]));
+
+      expect((await repository.watchTutti().first).single.generation, 3);
+      expect(await repository.loadBytes(original.id), Uint8List.fromList([6]));
+    },
+  );
+
   test('replaceFile fallito lascia visibile il file precedente', () async {
     final original = _documento();
     final oldBytes = Uint8List.fromList([1, 2, 3, 4]);

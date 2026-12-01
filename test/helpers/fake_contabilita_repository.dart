@@ -104,7 +104,9 @@ class InMemoryContabilitaRepository implements ContabilitaRepository {
       throw StateError('Documento ${doc.id} non trovato.');
     }
     final chunks = splitContabilitaBytes(bytes);
-    final generation = doc.generation + 1;
+    // Come il repository vero: la generazione parte da quella salvata,
+    // non da quella dell'oggetto passato.
+    final generation = _documenti[doc.id]!.generation + 1;
     (_pezzi[doc.id] ??= {})[generation] = chunks;
     if (failNextReplaceWrite) {
       failNextReplaceWrite = false;

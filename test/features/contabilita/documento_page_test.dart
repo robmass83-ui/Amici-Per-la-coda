@@ -145,6 +145,33 @@ void main() {
     expect(archive.files.map((file) => file.name), contains('riepilogo.csv'));
     expect(archive.files, hasLength(3));
   });
+
+  testWidgets('export non parte due volte', (tester) async {
+    final repo = InMemoryContabilitaRepository();
+    await repo.saveNuovo(_doc(id: 'uno', nome: 'Uno'), Uint8List.fromList([1]));
+    final share = BlockingFileShare();
+    final auth = FakeAuthRepository();
+    await auth.signIn(
+      email: 'giovanna@amiciperlacoda.it',
+      password: 'corretta',
+    );
+    await pumpApp(
+      tester,
+      auth: auth,
+      contabilita: repo,
+      fileShare: share,
+      initialLocation: AppRoutes.contabilitaAnno(2026),
+      size: const Size(360, 900),
+    );
+    await tester.tap(find.byKey(AnnoContabilePage.esportaKey));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.byKey(AnnoContabilePage.esportaKey));
+    await tester.pump(const Duration(milliseconds: 100));
+    share.release.complete();
+    await tester.pumpAndSettle();
+
+    expect(share.calls, 1);
+  });
 }
 
 Future<void> _pumpDocumento(

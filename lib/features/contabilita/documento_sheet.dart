@@ -14,6 +14,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/clock.dart';
 import '../../core/firestore_codec.dart';
 import '../../core/format_it.dart';
 import '../../data/data_providers.dart';
@@ -29,6 +30,14 @@ import '../dogs/dogs_providers.dart';
 import 'contabilita_bytes.dart';
 import 'contabilita_file.dart';
 import 'contabilita_logic.dart';
+
+/// Data proposta per un nuovo documento: oggi se cade nell'anno
+/// dell'archivio, altrimenti il 31/12 di quell'anno.
+DateTime dataPredefinitaDocumento(DateTime oggi, int anno) {
+  return oggi.year == anno
+      ? DateTime(oggi.year, oggi.month, oggi.day)
+      : DateTime(anno, 12, 31);
+}
 
 class DocumentoContabileSheet extends ConsumerStatefulWidget {
   const DocumentoContabileSheet({super.key, required this.anno, this.existing});
@@ -81,14 +90,14 @@ class _DocumentoContabileSheetState
     super.initState();
     final existing = widget.existing;
     _nome = TextEditingController(text: existing?.nome ?? '');
-    _dataController = TextEditingController(
-      text: formatItalianDate(existing?.data ?? DateTime.now()),
-    );
+    _data =
+        existing?.data ??
+        dataPredefinitaDocumento(ref.read(clockProvider)(), widget.anno);
+    _dataController = TextEditingController(text: formatItalianDate(_data));
     _nota = TextEditingController(text: existing?.descrizione ?? '');
     _importo = TextEditingController(
       text: existing?.importo?.toString().replaceAll('.', ',') ?? '',
     );
-    _data = existing?.data ?? DateTime.now();
     _tipologia = existing == null
         ? 0
         : TipologiaContabile.values.indexOf(existing.tipologia);
@@ -106,9 +115,11 @@ class _DocumentoContabileSheetState
   Future<void> _scegliData() async {
     final scelta = await showDatePicker(
       context: context,
-      initialDate: _data,
-      firstDate: DateTime(1990),
-      lastDate: DateTime(2100, 12, 31),
+      initialDate: _data.year == widget.anno
+          ? _data
+          : dataPredefinitaDocumento(ref.read(clockProvider)(), widget.anno),
+      firstDate: DateTime(widget.anno, 1, 1),
+      lastDate: DateTime(widget.anno, 12, 31),
     );
     if (scelta != null && mounted) {
       setState(() {
@@ -199,7 +210,7 @@ class _DocumentoContabileSheetState
         return;
       }
 
-      final now = DateTime.now();
+      final now = ref.read(clockProvider)();
       final uid = ref.read(currentVolunteerProvider)?.id ?? '';
       final file = _file;
       final doc = DocumentoContabile(

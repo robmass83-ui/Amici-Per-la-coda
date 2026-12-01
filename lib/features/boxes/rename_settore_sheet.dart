@@ -5,6 +5,7 @@ import '../../data/data_providers.dart';
 import '../../ui/components.dart';
 import '../../ui/tokens.dart';
 import '../auth/auth_providers.dart';
+import 'box_logic.dart';
 
 // ── CONTRATTO DI LAYOUT · Rinomina settore ─────────────────────────────────
 // maniglia · titolo · campo settore h=34 · errore · Salva h=40
@@ -64,15 +65,31 @@ class _RenameSettoreSheetState extends ConsumerState<RenameSettoreSheet> {
     final userId = ref.read(authRepositoryProvider).currentUser?.uid ?? '';
     final now = DateTime.now();
     final boxes = await boxesRepo.watchAll().first;
-    for (final box in boxes) {
-      if (box.settore.trim() != widget.da) {
-        continue;
+    final rinominati = [
+      for (final box in boxes)
+        if (box.settore.trim() == widget.da) box,
+    ];
+    final altri = [
+      for (final box in boxes)
+        if (box.settore.trim() != widget.da) box,
+    ];
+    for (final box in rinominati) {
+      final duplicato = boxDuplicato(
+        altri,
+        settore: a,
+        numero: box.numero,
+        escludiId: box.id,
+      );
+      if (duplicato != null) {
+        if (mounted) {
+          setState(() => _error = duplicato);
+        }
+        return;
       }
+    }
+    for (final box in rinominati) {
       await boxesRepo.save(
-        box.copyWith(
-          settore: a,
-          audit: box.audit.touched(userId, now),
-        ),
+        box.copyWith(settore: a, audit: box.audit.touched(userId, now)),
       );
     }
     final dogs = await dogsRepo.watchAll().first;
@@ -81,10 +98,7 @@ class _RenameSettoreSheetState extends ConsumerState<RenameSettoreSheet> {
         continue;
       }
       await dogsRepo.save(
-        dog.copyWith(
-          settore: a,
-          audit: dog.audit.touched(userId, now),
-        ),
+        dog.copyWith(settore: a, audit: dog.audit.touched(userId, now)),
       );
     }
     if (!mounted) {

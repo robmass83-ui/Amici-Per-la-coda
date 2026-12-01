@@ -59,6 +59,31 @@ List<Uint8List> splitDocumentBytes(Uint8List bytes) {
   return chunks;
 }
 
+/// Raggruppa i frammenti (già in base64) in più batch, ciascuno sotto
+/// [maxBytes] stimati sulla lunghezza delle stringhe, per restare entro il
+/// limite di 10 MiB di un singolo commit Firestore.
+List<List<String>> chunkBatches(
+  List<String> chunks, {
+  int maxBytes = 9 * 1024 * 1024,
+}) {
+  final batches = <List<String>>[];
+  var current = <String>[];
+  var size = 0;
+  for (final chunk in chunks) {
+    if (current.isNotEmpty && size + chunk.length > maxBytes) {
+      batches.add(current);
+      current = <String>[];
+      size = 0;
+    }
+    current.add(chunk);
+    size += chunk.length;
+  }
+  if (current.isNotEmpty) {
+    batches.add(current);
+  }
+  return batches;
+}
+
 Uint8List joinDocumentChunks(Iterable<Uint8List> chunks) {
   final total = chunks.fold<int>(0, (sum, chunk) => sum + chunk.lengthInBytes);
   final out = Uint8List(total);

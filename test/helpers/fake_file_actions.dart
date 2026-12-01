@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:amici_per_la_coda/data/documents/document_file_picker.dart';
@@ -75,6 +76,29 @@ class RecordingFileShare implements FileShare {
     lastFileName = null;
     lastMime = null;
     lastText = text;
+  }
+}
+
+/// Condivisione che resta in attesa finché il test non la sblocca.
+class BlockingFileShare extends RecordingFileShare {
+  final release = Completer<void>();
+  int calls = 0;
+
+  @override
+  Future<void> shareFile({
+    required Uint8List bytes,
+    required String fileName,
+    required String mime,
+    required String text,
+  }) async {
+    calls++;
+    await release.future;
+    await super.shareFile(
+      bytes: bytes,
+      fileName: fileName,
+      mime: mime,
+      text: text,
+    );
   }
 }
 

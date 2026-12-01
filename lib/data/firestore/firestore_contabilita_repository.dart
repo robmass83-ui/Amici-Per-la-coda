@@ -109,25 +109,59 @@ class FirestoreContabilitaRepository implements ContabilitaRepository {
 
   @override
   Future<void> replaceFile(DocumentoContabile doc, Uint8List bytes) async {
-    final newGeneration = doc.generation + 1;
     final chunks = splitContabilitaBytes(bytes);
+    final parentRef = _documenti.doc(doc.id);
+    // La generazione di partenza si legge dal server, non dall'oggetto in
+    // mano all'interfaccia (potrebbe essere vecchio).
+    final base = await _db.runTransaction<int>((tx) async {
+      final current = await tx.get(parentRef);
+      if (!current.exists) {
+        throw StateError('Documento contabile non trovato.');
+      }
+      return intFrom(current.data()?['generation']);
+    });
+    final newGeneration = base + 1;
+    final occupata = await _chunks(doc.id, newGeneration).doc('0').get();
+    if (occupata.exists) {
+      throw StateError(
+        'Il file di questo documento è in corso di sostituzione da un altro '
+        'utente. Riprova tra poco.',
+      );
+    }
+    var conflitto = false;
     try {
       await _writeChunks(doc.id, newGeneration, chunks);
       if (failBeforeParentUpdate) {
         throw StateError('stop');
       }
-      await _documenti.doc(doc.id).set({
-        ...doc.toMap(),
-        'generation': newGeneration,
-        'chunkCount': chunks.length,
-        'dimensione': doc.dimensione,
+      await _db.runTransaction<void>((tx) async {
+        final current = await tx.get(parentRef);
+        if (!current.exists) {
+          throw StateError('Documento contabile non trovato.');
+        }
+        if (intFrom(current.data()?['generation']) != base) {
+          conflitto = true;
+          throw StateError(
+            'Il file è stato sostituito da un altro utente. Riprova.',
+          );
+        }
+        tx.set(parentRef, {
+          ...doc.toMap(),
+          'generation': newGeneration,
+          'chunkCount': chunks.length,
+          'dimensione': doc.dimensione,
+        });
       });
     } catch (_) {
-      await _deleteGeneration(doc.id, newGeneration);
+      // In caso di conflitto i pezzi di questa generazione possono essere
+      // dell'altro utente: non si toccano.
+      if (!conflitto) {
+        await _deleteGeneration(doc.id, newGeneration);
+      }
       rethrow;
     }
 
-    await _deleteGenerationIgnoringErrors(doc.id, doc.generation);
+    await _deleteGenerationIgnoringErrors(doc.id, base);
   }
 
   @override

@@ -91,11 +91,7 @@ int postiLiberiDelBox(ShelterBox box, List<Dog> dogs, {String? ignoreDogId}) {
   return free < 0 ? 0 : free;
 }
 
-bool boxPuoOspitare(
-  ShelterBox box,
-  List<Dog> dogs, {
-  String? ignoreDogId,
-}) {
+bool boxPuoOspitare(ShelterBox box, List<Dog> dogs, {String? ignoreDogId}) {
   if (box.inManutenzione) {
     return false;
   }
@@ -150,12 +146,25 @@ List<ShelterBox> boxesInfermeria(List<ShelterBox> boxes) {
   return out;
 }
 
-String nuovoBoxId(String settore, String numero) {
-  final raw = '${settore.trim()}_${numero.trim()}'
-      .toLowerCase()
-      .replaceAll(RegExp(r'[^a-z0-9_]+'), '');
-  if (raw.isEmpty || raw == '_') {
-    return 'box_${DateTime.now().microsecondsSinceEpoch}';
+/// Messaggio di errore se esiste già un box con lo stesso settore e numero
+/// (confronto senza maiuscole e senza spazi ai bordi), altrimenti null.
+/// [escludiId] è il box che si sta modificando.
+String? boxDuplicato(
+  List<ShelterBox> boxes, {
+  required String settore,
+  required String numero,
+  String? escludiId,
+}) {
+  final s = settore.trim().toLowerCase();
+  final n = numero.trim().toLowerCase();
+  for (final box in boxes) {
+    if (box.id == escludiId) {
+      continue;
+    }
+    if (box.settore.trim().toLowerCase() == s &&
+        box.numero.trim().toLowerCase() == n) {
+      return 'Esiste già il box ${settore.trim()} ${numero.trim()}';
+    }
   }
-  return raw;
+  return null;
 }

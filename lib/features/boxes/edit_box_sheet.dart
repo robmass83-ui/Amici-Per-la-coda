@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/clock.dart';
 import '../../core/firestore_codec.dart';
+import '../../core/new_id.dart';
 import '../../data/data_providers.dart';
 import '../../data/models/enums.dart';
 import '../../data/models/shelter_box.dart';
@@ -34,10 +36,8 @@ class EditBoxSheet extends ConsumerStatefulWidget {
   }) {
     return AppSheet.present<void>(
       context: context,
-      builder: (context) => EditBoxSheet(
-        existing: existing,
-        initialSettore: initialSettore,
-      ),
+      builder: (context) =>
+          EditBoxSheet(existing: existing, initialSettore: initialSettore),
     );
   }
 
@@ -101,8 +101,21 @@ class _EditBoxSheetState extends ConsumerState<EditBoxSheet> {
       return;
     }
     final userId = ref.read(authRepositoryProvider).currentUser?.uid ?? '';
-    final now = DateTime.now();
+    final now = ref.read(clockProvider)();
     final existing = widget.existing;
+    final tutti = await repo.watchAll().first;
+    final duplicato = boxDuplicato(
+      tutti,
+      settore: settore,
+      numero: numero,
+      escludiId: existing?.id,
+    );
+    if (duplicato != null) {
+      if (mounted) {
+        setState(() => _error = duplicato);
+      }
+      return;
+    }
     if (existing != null) {
       final next = existing.copyWith(
         settore: settore,
@@ -118,7 +131,7 @@ class _EditBoxSheetState extends ConsumerState<EditBoxSheet> {
     } else {
       await repo.save(
         ShelterBox(
-          id: nuovoBoxId(settore, numero),
+          id: newEntityId('box', now),
           settore: settore,
           numero: numero,
           capienza: capienza,

@@ -641,16 +641,41 @@ class FirestoreDocumentRepository implements DocumentRepository {
       chunkCount: chunks.length,
       clearContenuto: true,
     );
-    final batch = _db.batch();
-    batch.set(_col.doc(saved.id), saved.toMap());
-    for (var i = 0; i < chunks.length; i++) {
-      batch.set(_col.doc(saved.id).collection('chunks').doc('$i'), {
-        'b64': base64Encode(chunks[i]),
-        'index': i,
-      });
+    final encoded = [for (final chunk in chunks) base64Encode(chunk)];
+    final batches = chunkBatches(encoded);
+    var next = 0;
+    var written = 0;
+    try {
+      for (var b = 0; b < batches.length; b++) {
+        final batch = _db.batch();
+        for (final b64 in batches[b]) {
+          batch.set(_col.doc(saved.id).collection('chunks').doc('$next'), {
+            'b64': b64,
+            'index': next,
+          });
+          next++;
+        }
+        // Il documento padre va nell'ultimo batch: finché non c'è, nessuno
+        // vede un file a metà.
+        if (b == batches.length - 1) {
+          batch.set(_col.doc(saved.id), saved.toMap());
+        }
+        written = next;
+        await batch.commit();
+      }
+    } catch (_) {
+      await _rollbackChunks(saved.id, written);
+      rethrow;
     }
-    await batch.commit();
     return saved;
+  }
+
+  Future<void> _rollbackChunks(String id, int count) async {
+    for (var i = 0; i < count; i++) {
+      try {
+        await _col.doc(id).collection('chunks').doc('$i').delete();
+      } catch (_) {}
+    }
   }
 
   @override
