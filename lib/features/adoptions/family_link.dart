@@ -19,8 +19,30 @@ const emptyQuestionario = Questionario(
   note: '',
 );
 
+bool _isEmptyQuestionario(Questionario q) =>
+    q.abitazione == emptyQuestionario.abitazione &&
+    q.giardinoRecintato == emptyQuestionario.giardinoRecintato &&
+    q.altezzaRecinzione == emptyQuestionario.altezzaRecinzione &&
+    q.altriAnimali == emptyQuestionario.altriAnimali &&
+    q.bambini == emptyQuestionario.bambini &&
+    q.oreDaSolo == emptyQuestionario.oreDaSolo &&
+    q.esperienzaCani == emptyQuestionario.esperienzaCani &&
+    q.doveDormira == emptyQuestionario.doveDormira &&
+    q.note == emptyQuestionario.note;
+
+/// Vero per i legami famiglia-cane (non per le richieste di adozione vere).
+/// I legami creati prima del campo `tipo` si riconoscono dalla forma.
+bool isFamilyLink(Adoption a) =>
+    a.tipo == 'famiglia' ||
+    (a.storicoStati.isEmpty &&
+        a.referenteId.isEmpty &&
+        _isEmptyQuestionario(a.questionario));
+
 Adoption? familyLinkOf(List<Adoption> items, String dogId) {
-  final matches = [for (final item in items) if (item.dogId == dogId) item];
+  final matches = [
+    for (final item in items)
+      if (item.dogId == dogId && isFamilyLink(item)) item,
+  ];
   if (matches.isEmpty) {
     return null;
   }
@@ -58,6 +80,7 @@ Adoption familyLinkAdoption({
     referenteId: '',
     dataRichiesta: now,
     audit: audit,
+    tipo: 'famiglia',
   );
 }
 
@@ -89,7 +112,9 @@ Future<void> replaceDogFamily({
   required String uid,
   required DateTime now,
 }) async {
-  for (final old in existing.where((item) => item.dogId == dogId)) {
+  for (final old in existing.where(
+    (item) => item.dogId == dogId && isFamilyLink(item),
+  )) {
     await adoptions.delete(old.id);
     final previous = await adopters.getById(old.adopterId);
     if (previous != null) {

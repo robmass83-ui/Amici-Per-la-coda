@@ -284,6 +284,7 @@ Adoption testAdoption({
   Richiedente? richiedente,
   Questionario? questionario,
   List<AdoptionStatoVoce>? storicoStati,
+  String? tipo,
 }) {
   final at = dataRichiesta ?? DateTime.utc(2026, 8, 1);
   return Adoption(
@@ -308,6 +309,7 @@ Adoption testAdoption({
     referenteId: referenteId,
     dataRichiesta: at,
     audit: Audit.seed(at, by: 'test'),
+    tipo: tipo,
   );
 }
 

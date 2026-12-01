@@ -9,6 +9,7 @@ import '../../../data/models/dog.dart';
 import '../../../data/models/health_record.dart';
 import '../../../data/models/photo.dart';
 import '../../../data/models/weight.dart';
+import '../../../data/repositories/data_repositories.dart';
 import '../../../data/photos/cover_photo.dart';
 import '../../../ui/components.dart';
 import '../../../ui/tokens.dart';
@@ -60,10 +61,7 @@ Future<void> esportaCardSocial({
   }
   await Navigator.of(context, rootNavigator: true).push<void>(
     MaterialPageRoute<void>(
-      builder: (_) => AdoptionCardPreviewPage(
-        profile: profile,
-        jpeg: jpeg!,
-      ),
+      builder: (_) => AdoptionCardPreviewPage(profile: profile, jpeg: jpeg!),
     ),
   );
 }
@@ -89,6 +87,23 @@ Future<void> copiaTestoAnnuncio({
   }
 }
 
+/// Legge una volta sola i dati sanitari e i pesi dal repository, senza
+/// dipendere dai provider autoDispose (che possono non avere listener).
+Future<({List<HealthRecord> health, List<Weight> weights})>
+loadExportHealthData({
+  required HealthRepository? health,
+  required WeightRepository? weights,
+  required String dogId,
+}) async {
+  final healthItems = health == null
+      ? const <HealthRecord>[]
+      : await health.watchByDog(dogId).first;
+  final weightItems = weights == null
+      ? const <Weight>[]
+      : await weights.watchByDog(dogId).first;
+  return (health: healthItems, weights: weightItems);
+}
+
 Future<AdoptionProfile?> _preparaProfilo(
   BuildContext context,
   WidgetRef ref,
@@ -99,26 +114,20 @@ Future<AdoptionProfile?> _preparaProfilo(
   _showPrep(context);
   try {
     final now = ref.read(dogListNowProvider);
-    final health = ref
-        .read(healthByDogProvider(dog.id))
-        .maybeWhen(
-          data: (items) => items,
-          orElse: () => const <HealthRecord>[],
-        );
-    final weights = ref
-        .read(weightsByDogProvider(dog.id))
-        .maybeWhen(
-          data: (items) => items,
-          orElse: () => const <Weight>[],
-        );
+    final data = await loadExportHealthData(
+      health: ref.read(healthRepositoryProvider),
+      weights: ref.read(weightRepositoryProvider),
+      dogId: dog.id,
+    );
+    final health = data.health;
+    final weights = data.weights;
     final photoRepo = ref.read(photoRepositoryProvider);
     final photos = !loadPhotos || photoRepo == null
         ? const <Photo>[]
         : await photoRepo.watchByDog(dog.id).first;
-    final settings = ref.read(associationSettingsProvider).maybeWhen(
-      data: (value) => value,
-      orElse: () => null,
-    );
+    final settings = ref
+        .read(associationSettingsProvider)
+        .maybeWhen(data: (value) => value, orElse: () => null);
     Uint8List? assetLogo;
     try {
       assetLogo = await ref.read(assetBytesLoaderProvider).load(logoAssetPath);

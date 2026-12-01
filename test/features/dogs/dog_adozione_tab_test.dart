@@ -123,7 +123,12 @@ void main() {
       ),
     ]);
     final adoptions = InMemoryAdoptionRepository([
-      testAdoption(id: 'a1', dogId: 'fenice', adopterId: 'adp1'),
+      testAdoption(
+        id: 'a1',
+        dogId: 'fenice',
+        adopterId: 'adp1',
+        tipo: 'famiglia',
+      ),
     ]);
     await pumpDog(
       tester,
@@ -136,9 +141,40 @@ void main() {
     expect(find.byKey(DogAdozioneTab.famigliaCardKey), findsOneWidget);
     await tester.tap(find.byKey(DogAdozioneTab.scollegaKey));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(DogAdozioneTab.scollegaSiKey));
+    await tester.pumpAndSettle();
     expect(find.byKey(DogAdozioneTab.famigliaCardKey), findsNothing);
     expect(adopters.items, hasLength(1));
     expect(adopters.items.single.adozioniIds, isEmpty);
     expect(adoptions.items, isEmpty);
+  });
+
+  testWidgets('Scollega con Annulla non cancella nulla', (tester) async {
+    final adopters = InMemoryAdopterRepository([
+      testAdopter(id: 'adp1', adozioniIds: const ['a1']),
+    ]);
+    final adoptions = InMemoryAdoptionRepository([
+      testAdoption(
+        id: 'a1',
+        dogId: 'fenice',
+        adopterId: 'adp1',
+        tipo: 'famiglia',
+      ),
+    ]);
+    await pumpDog(
+      tester,
+      dogs: InMemoryDogRepository([
+        testDog(id: 'fenice', nome: 'Fenice', stato: DogStato.adottato),
+      ]),
+      adopters: adopters,
+      adoptions: adoptions,
+    );
+    await tester.tap(find.byKey(DogAdozioneTab.scollegaKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(DogAdozioneTab.scollegaNoKey));
+    await tester.pumpAndSettle();
+    expect(adoptions.items, hasLength(1));
+    expect(adopters.items.single.adozioniIds, ['a1']);
+    expect(find.byKey(DogAdozioneTab.famigliaCardKey), findsOneWidget);
   });
 }

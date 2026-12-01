@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/clock.dart';
 import '../../core/format_it.dart';
 import '../../data/data_providers.dart';
 import '../../data/models/adopter.dart';
@@ -42,6 +43,8 @@ class DogAdozioneTab extends ConsumerWidget {
   static const sostituisciKey = Key('dog-adozione-sostituisci');
   static const confermaSiKey = Key('dog-adozione-conferma-si');
   static const confermaNoKey = Key('dog-adozione-conferma-no');
+  static const scollegaSiKey = Key('dog-adozione-scollega-si');
+  static const scollegaNoKey = Key('dog-adozione-scollega-no');
 
   static const pdfKey = Key('dog-adozione-pdf');
   static const cardKey = Key('dog-adozione-card');
@@ -52,10 +55,9 @@ class DogAdozioneTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final requests = ref.watch(dogAdoptionsProvider(dog.id));
-    final adopters = ref.watch(adoptersStreamProvider).maybeWhen(
-          data: (items) => items,
-          orElse: () => const <Adopter>[],
-        );
+    final adopters = ref
+        .watch(adoptersStreamProvider)
+        .maybeWhen(data: (items) => items, orElse: () => const <Adopter>[]);
     final link = familyLinkOf(requests, dog.id);
     Adopter? family;
     if (link != null) {
@@ -128,13 +130,12 @@ class DogAdozioneTab extends ConsumerWidget {
                     AppIcons.famiglie,
                     size: IconBadge.inMenu,
                   ),
-                  title: (family?.nomeCompleto ??
-                          link.richiedente.nomeCompleto)
-                      .trim()
-                      .isEmpty
+                  title:
+                      (family?.nomeCompleto ?? link.richiedente.nomeCompleto)
+                          .trim()
+                          .isEmpty
                       ? '—'
-                      : (family?.nomeCompleto ??
-                          link.richiedente.nomeCompleto),
+                      : (family?.nomeCompleto ?? link.richiedente.nomeCompleto),
                   subtitle: [
                     if ((family?.citta ?? link.richiedente.citta).isNotEmpty)
                       family?.citta ?? link.richiedente.citta,
@@ -168,7 +169,8 @@ class DogAdozioneTab extends ConsumerWidget {
                     key: scollegaKey,
                     label: 'Scollega',
                     variant: AppButtonVariant.grey,
-                    onPressed: () => unawaited(_scollega(ref, link)),
+                    onPressed: () =>
+                        unawaited(_confirmScollega(context, ref, link)),
                   ),
                 ],
               ],
@@ -205,22 +207,16 @@ class DogAdozioneTab extends ConsumerWidget {
                 key: cardKey,
                 label: 'Card per i social (immagine)',
                 variant: AppButtonVariant.grey,
-                onPressed: () => esportaCardSocial(
-                  context: context,
-                  ref: ref,
-                  dog: dog,
-                ),
+                onPressed: () =>
+                    esportaCardSocial(context: context, ref: ref, dog: dog),
               ),
               const SizedBox(height: AppDim.gapM),
               AppButton(
                 key: copiaTestoKey,
                 label: 'Copia testo dell\'annuncio',
                 variant: AppButtonVariant.grey,
-                onPressed: () => copiaTestoAnnuncio(
-                  context: context,
-                  ref: ref,
-                  dog: dog,
-                ),
+                onPressed: () =>
+                    copiaTestoAnnuncio(context: context, ref: ref, dog: dog),
               ),
             ],
           ),
@@ -288,7 +284,7 @@ class DogAdozioneTab extends ConsumerWidget {
     if (adoptions == null || adopterRepo == null || volunteer == null) {
       return;
     }
-    final now = DateTime.now();
+    final now = ref.read(clockProvider)();
     await replaceDogFamily(
       adoptions: adoptions,
       adopters: adopterRepo,
@@ -323,7 +319,7 @@ class DogAdozioneTab extends ConsumerWidget {
               }
               final result = markDogAdottatoIfNeeded(
                 dog: current,
-                now: DateTime.now(),
+                now: ref.read(clockProvider)(),
                 autoreId: volunteer.id,
               );
               unawaited(repo.save(result.dog));
@@ -333,6 +329,36 @@ class DogAdozioneTab extends ConsumerWidget {
           AppButton(
             key: confermaNoKey,
             label: 'No',
+            variant: AppButtonVariant.grey,
+            onPressed: () => Navigator.of(sheetContext).pop(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirmScollega(
+    BuildContext context,
+    WidgetRef ref,
+    Adoption link,
+  ) async {
+    await AppSheet.present<void>(
+      context: context,
+      builder: (sheetContext) => AppSheet(
+        title: 'Scollegare la famiglia da ${dogDisplayName(dog.nome)}?',
+        children: [
+          AppButton(
+            key: scollegaSiKey,
+            label: 'Scollega',
+            onPressed: () {
+              Navigator.of(sheetContext).pop();
+              unawaited(_scollega(ref, link));
+            },
+          ),
+          const SizedBox(height: AppDim.gapM),
+          AppButton(
+            key: scollegaNoKey,
+            label: 'Annulla',
             variant: AppButtonVariant.grey,
             onPressed: () => Navigator.of(sheetContext).pop(),
           ),

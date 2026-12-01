@@ -196,6 +196,7 @@ class Adoption {
     required this.referenteId,
     required this.dataRichiesta,
     required this.audit,
+    this.tipo,
   });
 
   final String id;
@@ -210,6 +211,9 @@ class Adoption {
   final String referenteId;
   final DateTime dataRichiesta;
   final Audit audit;
+
+  /// `'famiglia'` per i legami famiglia-cane; null per le richieste vere.
+  final String? tipo;
 
   factory Adoption.fromMap(String id, Map<String, dynamic> map) {
     final storico = (map['storicoStati'] as List<dynamic>? ?? const [])
@@ -239,6 +243,7 @@ class Adoption {
       referenteId: map['referenteId'] as String? ?? '',
       dataRichiesta: dateTimeRequired(map['dataRichiesta']),
       audit: Audit.fromMap(map),
+      tipo: map['tipo'] as String?,
     );
   }
 
@@ -255,6 +260,7 @@ class Adoption {
       'referenteId': referenteId,
       'dataRichiesta': dateTimeTo(dataRichiesta),
       ...audit.toMap(),
+      if (tipo != null) 'tipo': tipo,
     };
   }
 
@@ -278,6 +284,7 @@ class Adoption {
       referenteId: referenteId,
       dataRichiesta: dataRichiesta,
       audit: audit ?? this.audit,
+      tipo: tipo,
     );
   }
 
@@ -295,6 +302,7 @@ class Adoption {
       referenteId: referenteId,
       dataRichiesta: dataRichiesta,
       audit: audit ?? this.audit,
+      tipo: tipo,
     );
   }
 
@@ -318,6 +326,7 @@ class Adoption {
       referenteId: referenteId,
       dataRichiesta: dataRichiesta,
       audit: audit ?? this.audit,
+      tipo: tipo,
     );
   }
 }
