@@ -7,6 +7,7 @@ import '../dashboard/home_aggregators.dart';
 import '../dogs/dog_labels.dart';
 import '../dogs/health_due.dart';
 import '../dogs/health_labels.dart';
+import '../../core/date_days.dart';
 
 const localNoticeHour = 8;
 
@@ -274,6 +275,6 @@ String _healthBody(Dog dog, HealthRecord record, {required DateTime today}) {
   if (day == today) {
     return '$nome · $tipo scade oggi';
   }
-  final days = today.difference(day).inDays;
+  final days = giorniTra(day, today);
   return '$nome · $tipo scaduto da $days gg';
 }

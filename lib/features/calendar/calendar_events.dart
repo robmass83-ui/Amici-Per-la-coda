@@ -97,7 +97,8 @@ List<CalendarEvent> upcomingEvents(
   required DateTime after,
   int max = 4,
 }) {
-  final start = calendarDay(after).add(const Duration(days: 1));
+  final afterDay = calendarDay(after);
+  final start = DateTime(afterDay.year, afterDay.month, afterDay.day + 1);
   final next = [
     for (final event in events)
       if (!calendarDay(event.at).isBefore(start)) event,

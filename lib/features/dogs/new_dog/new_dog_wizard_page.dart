@@ -251,6 +251,14 @@ class _NewDogWizardPageState extends ConsumerState<NewDogWizardPage> {
       if (!mounted) {
         return;
       }
+      if (result.photosFailed) {
+        context.go(AppRoutes.dogFoto(result.dogId));
+        AppToast.show(
+          context,
+          'Cane salvato. Alcune foto non sono state caricate: riprova dalla galleria.',
+        );
+        return;
+      }
       context.go(AppRoutes.dog(result.dogId));
     } on PhotoLimitReached {
       if (mounted) {
@@ -407,10 +415,7 @@ class _NewDogWizardPageState extends ConsumerState<NewDogWizardPage> {
         .maybeWhen(data: (items) => items, orElse: () => const <ShelterBox>[]);
     final volunteers = ref
         .watch(volunteersStreamProvider)
-        .maybeWhen(
-          data: (items) => items,
-          orElse: () => const <Volunteer>[],
-        );
+        .maybeWhen(data: (items) => items, orElse: () => const <Volunteer>[]);
     final step = _draft.step.clamp(0, 2);
 
     return AppScaffold(
@@ -496,7 +501,8 @@ class _NewDogWizardPageState extends ConsumerState<NewDogWizardPage> {
         nomeError: _nomeError,
         nascitaError: _nascitaError,
         nomeKey: NewDogWizardPage.nomeKey,
-        onSesso: (value) => setState(() => _draft = _draft.copyWith(sesso: value)),
+        onSesso: (value) =>
+            setState(() => _draft = _draft.copyWith(sesso: value)),
         onNascitaPresunta: (value) =>
             setState(() => _draft = _draft.copyWith(nascitaPresunta: value)),
         onTaglia: (value) =>
@@ -563,7 +569,10 @@ class _NewDogWizardPageState extends ConsumerState<NewDogWizardPage> {
                 padding: const EdgeInsets.all(AppDim.iconNav),
                 child: Column(
                   children: [
-                    const IconBadge(AppIcons.fotocamera, size: IconBadge.inStat),
+                    const IconBadge(
+                      AppIcons.fotocamera,
+                      size: IconBadge.inStat,
+                    ),
                     const SizedBox(height: AppDim.gapS),
                     Text(
                       'Scatta o carica le foto di $nome',
@@ -611,10 +620,7 @@ class _NewDogWizardPageState extends ConsumerState<NewDogWizardPage> {
         ],
       ),
       const SizedBox(height: AppDim.gapM),
-      DogPresentazioneFields(
-        slogan: _slogan,
-        descrizione: _descrizione,
-      ),
+      DogPresentazioneFields(slogan: _slogan, descrizione: _descrizione),
       const SizedBox(height: AppDim.gapM),
       DogCarattereFields(
         sesso: _draft.sesso,
@@ -713,10 +719,7 @@ class _NewDogWizardPageState extends ConsumerState<NewDogWizardPage> {
             label: '➕ Aggiungi',
             variant: AppButtonVariant.ghost,
             onPressed: () async {
-              final item = await NewDogTreatmentSheet.open(
-                context,
-                now: _now,
-              );
+              final item = await NewDogTreatmentSheet.open(context, now: _now);
               if (item == null || !mounted) {
                 return;
               }
@@ -795,10 +798,7 @@ class _NewDogWizardPageState extends ConsumerState<NewDogWizardPage> {
                   '${_draft.dataIngresso == null ? '—' : formatItalianDate(_draft.dataIngresso!)}'
                   ' · Box ${boxAssegnatoLabel(_draft.settore, _draft.box)}',
             ),
-            KeyValueRow(
-              label: 'Foto caricate',
-              value: '${_photos.length}',
-            ),
+            KeyValueRow(label: 'Foto caricate', value: '${_photos.length}'),
           ],
         ),
       ),

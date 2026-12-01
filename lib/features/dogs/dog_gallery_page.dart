@@ -21,6 +21,7 @@ import 'dogs_providers.dart';
 import 'dog_share.dart';
 import 'edit_permissions.dart';
 import 'photo_thumb.dart';
+import 'record_actions.dart';
 import 'tab_labels.dart';
 
 // ── CONTRATTO DI LAYOUT · Galleria foto ────────────────────────────────────
@@ -99,16 +100,12 @@ class _DogGalleryPageState extends ConsumerState<DogGalleryPage> {
       });
     }
     final dog = ref.watch(dogByIdProvider(widget.dogId)).asData?.value;
-    final photos =
-        ref
-            .watch(photosByDogProvider(widget.dogId))
-            .maybeWhen(data: (items) => items, orElse: () => const <Photo>[]);
+    final photos = ref
+        .watch(photosByDogProvider(widget.dogId))
+        .maybeWhen(data: (items) => items, orElse: () => const <Photo>[]);
     final volunteers = ref
         .watch(volunteersStreamProvider)
-        .maybeWhen(
-          data: (items) => items,
-          orElse: () => const <Volunteer>[],
-        );
+        .maybeWhen(data: (items) => items, orElse: () => const <Volunteer>[]);
 
     final selected = _selectedOf(photos, dog?.fotoCopertinaId);
     if (selected != null && selected.id != _loadedId) {
@@ -173,7 +170,8 @@ class _DogGalleryPageState extends ConsumerState<DogGalleryPage> {
                             dog?.fotoCopertinaId,
                           )?.id,
                           canWrite: canWrite,
-                          onSelect: (id) => setState(() => _userSelectedId = id),
+                          onSelect: (id) =>
+                              setState(() => _userSelectedId = id),
                           onDelete: canWrite ? _delete : null,
                           onAdd: canWrite ? _openSource : null,
                         ),
@@ -327,11 +325,7 @@ class _DogGalleryPageState extends ConsumerState<DogGalleryPage> {
     try {
       for (final bytes in files) {
         try {
-          final photo = await repo.upload(
-            widget.dogId,
-            bytes,
-            createdBy: uid,
-          );
+          final photo = await repo.upload(widget.dogId, bytes, createdBy: uid);
           _userSelectedId = photo.id;
           _loadedId = photo.id;
           _full = null;
@@ -350,6 +344,14 @@ class _DogGalleryPageState extends ConsumerState<DogGalleryPage> {
           setState(() => _limitMessage = PhotoTooLarge.message);
           AppToast.show(context, PhotoTooLarge.message);
           return;
+        } catch (_) {
+          if (mounted) {
+            AppToast.show(
+              context,
+              'Foto non caricata. Controlla la connessione e riprova.',
+            );
+          }
+          return;
         }
       }
     } finally {
@@ -364,7 +366,14 @@ class _DogGalleryPageState extends ConsumerState<DogGalleryPage> {
     if (repo == null) {
       return;
     }
-    await repo.setCover(widget.dogId, photoId);
+    try {
+      await repo.setCover(widget.dogId, photoId);
+    } catch (_) {
+      if (mounted) {
+        AppToast.show(context, 'Copertina non impostata. Riprova.');
+      }
+      return;
+    }
     if (mounted) {
       AppToast.show(context, 'Impostata come copertina');
     }
@@ -399,7 +408,21 @@ class _DogGalleryPageState extends ConsumerState<DogGalleryPage> {
     if (repo == null) {
       return;
     }
-    await repo.delete(photoId);
+    final ok = await confirmAction(
+      context: context,
+      title: 'Elimina foto',
+      message: 'Eliminare questa foto?',
+    );
+    if (!ok || !mounted) {
+      return;
+    }
+    try {
+      await repo.delete(photoId);
+    } catch (_) {
+      if (mounted) {
+        AppToast.show(context, 'Foto non eliminata. Riprova.');
+      }
+    }
   }
 }
 
@@ -540,8 +563,7 @@ class _ThumbGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final tile =
-            (constraints.maxWidth - AppDim.gapS * 2) / 3;
+        final tile = (constraints.maxWidth - AppDim.gapS * 2) / 3;
         return Wrap(
           spacing: AppDim.gapS,
           runSpacing: AppDim.gapS,
@@ -556,9 +578,7 @@ class _ThumbGrid extends StatelessWidget {
                   selected: photo.id == selectedId,
                   isCover: photo.id == coverId,
                   onSelect: () => onSelect(photo.id),
-                  onDelete: onDelete == null
-                      ? null
-                      : () => onDelete!(photo.id),
+                  onDelete: onDelete == null ? null : () => onDelete!(photo.id),
                 ),
               ),
             if (canWrite && onAdd != null && photos.length < photoMaxPerDog)
@@ -596,9 +616,7 @@ class _ThumbCell extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppDim.radIconBox),
-        border: Border.all(
-          color: selected ? AppColor.green : AppColor.line,
-        ),
+        border: Border.all(color: selected ? AppColor.green : AppColor.line),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(AppDim.radIconBox),

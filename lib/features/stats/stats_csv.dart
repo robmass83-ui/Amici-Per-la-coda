@@ -1,3 +1,4 @@
+import '../../core/csv_safe.dart';
 import '../../core/format_it.dart';
 import '../../data/models/dog.dart';
 import '../../data/models/volunteer.dart';
@@ -20,44 +21,43 @@ const anagrafeCsvHeaders = [
   'Referente',
 ];
 
-String csvEscape(String value) {
-  if (value.contains(',') ||
-      value.contains('"') ||
-      value.contains('\n') ||
-      value.contains('\r')) {
-    return '"${value.replaceAll('"', '""')}"';
-  }
-  return value;
-}
+/// Escaping per Excel italiano: separatore `;`, campi di testo neutralizzati
+/// contro l'iniezione di formule.
+String csvEscape(String value) => csvField(value);
 
-String anagrafeCsvDi(
-  List<Dog> dogs, {
-  List<Volunteer> volunteers = const [],
-}) {
+/// Il microchip è sempre testo: l'apice impedisce a Excel di trasformarlo in
+/// numero (notazione scientifica) o in formula.
+String _csvMicrochip(String chip) => chip.isEmpty ? '' : csvField("'$chip");
+
+String anagrafeCsvDi(List<Dog> dogs, {List<Volunteer> volunteers = const []}) {
   final rows = List<Dog>.of(dogs)
     ..sort((a, b) => dogDisplayName(a.nome).compareTo(dogDisplayName(b.nome)));
   final lines = <String>[
-    anagrafeCsvHeaders.map(csvEscape).join(','),
+    anagrafeCsvHeaders.map(csvEscape).join(';'),
     for (final dog in rows)
       [
-        dogDisplayName(dog.nome),
-        dogSexLabel(dog.sesso),
-        dog.dataNascita == null ? '' : formatItalianDate(dog.dataNascita!),
-        dog.razza,
-        tagliaLabel(dog.taglia),
-        dog.microchip,
-        dogStatoLabel(dog.stato),
-        dog.settore,
-        dog.box,
-        formatItalianDate(dog.dataIngresso),
-        dog.adottabile == true
-            ? 'Sì'
-            : dog.adottabile == false
-            ? 'No'
-            : '',
-        dog.archiviato ? 'Sì' : 'No',
-        volunteerNomeDi(volunteers, dog.referenteId ?? ''),
-      ].map(csvEscape).join(','),
+        csvEscape(dogDisplayName(dog.nome)),
+        csvEscape(dogSexLabel(dog.sesso)),
+        csvEscape(
+          dog.dataNascita == null ? '' : formatItalianDate(dog.dataNascita!),
+        ),
+        csvEscape(dog.razza),
+        csvEscape(tagliaLabel(dog.taglia)),
+        _csvMicrochip(dog.microchip),
+        csvEscape(dogStatoLabel(dog.stato)),
+        csvEscape(dog.settore),
+        csvEscape(dog.box),
+        csvEscape(formatItalianDate(dog.dataIngresso)),
+        csvEscape(
+          dog.adottabile == true
+              ? 'Sì'
+              : dog.adottabile == false
+              ? 'No'
+              : '',
+        ),
+        csvEscape(dog.archiviato ? 'Sì' : 'No'),
+        csvEscape(volunteerNomeDi(volunteers, dog.referenteId ?? '')),
+      ].join(';'),
   ];
-  return '${lines.join('\n')}\n';
+  return '﻿${lines.join('\n')}\n';
 }

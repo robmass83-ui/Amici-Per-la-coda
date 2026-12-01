@@ -7,6 +7,7 @@ import '../../ui/tokens.dart';
 import '../dashboard/home_aggregators.dart';
 import '../dogs/dog_labels.dart';
 import 'adoption_flow.dart';
+import '../../core/date_days.dart';
 
 MiniBadgeVariant adoptionStatoBadge(AdoptionStato stato) {
   return switch (stato) {
@@ -75,11 +76,7 @@ String adoptionMetaLine(Adoption adoption, DateTime now) {
     final dal = adoption.preaffidoDal;
     final al = adoption.preaffidoAl;
     if (dal != null && al != null) {
-      final left = DateTime(
-        al.year,
-        al.month,
-        al.day,
-      ).difference(DateTime(now.year, now.month, now.day)).inDays;
+      final left = giorniTra(now, al);
       if (left < 0) {
         return 'Preaffido dal ${formatItalianDate(dal)} · scaduto';
       }

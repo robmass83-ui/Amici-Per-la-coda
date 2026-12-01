@@ -1,4 +1,6 @@
+import 'package:amici_per_la_coda/data/models/dog.dart';
 import 'package:amici_per_la_coda/data/models/enums.dart';
+import 'package:amici_per_la_coda/data/models/health_record.dart';
 import 'package:amici_per_la_coda/features/dogs/dog_list_query.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -131,6 +133,65 @@ void main() {
       ).any((dog) => dog.id == 'luna'),
       isFalse,
     );
+  });
+
+  test('il filtro stato Adottato trova cani adottati archiviati', () {
+    final adopted = testDog(
+      id: 'luna',
+      nome: 'Luna',
+      stato: DogStato.adottato,
+      archiviato: true,
+    );
+    final archiviatoRifugio = testDog(
+      id: 'vecchio',
+      nome: 'Vecchio',
+      stato: DogStato.inRifugio,
+      archiviato: true,
+    );
+    final mixed = [...dogs, adopted, archiviatoRifugio];
+    const extra = DogListFilters(stati: {DogStato.adottato});
+    final result = filterDogs(mixed, query: '', now: now, extra: extra);
+    expect(result.map((dog) => dog.id), ['luna']);
+    expect(
+      filterDogs(
+        mixed,
+        query: '',
+        now: now,
+        extra: const DogListFilters(stati: {DogStato.inRifugio}),
+      ).any((dog) => dog.id == 'luna' || dog.id == 'vecchio'),
+      isFalse,
+    );
+  });
+
+  test('vaccino scaduto: un rinnovo successivo sostituisce il vecchio', () {
+    final dog = testDog(id: 'fido', nome: 'Fido');
+    final vecchio = testHealth(
+      id: 'h1',
+      dogId: 'fido',
+      data: DateTime(2025, 1, 10),
+      prossimaScadenza: DateTime(2026, 1, 10),
+      descrizione: 'Rabbia',
+    );
+    final rinnovo = testHealth(
+      id: 'h2',
+      dogId: 'fido',
+      data: DateTime(2026, 1, 5),
+      prossimaScadenza: DateTime(2027, 1, 5),
+      descrizione: 'Rabbia',
+    );
+    const extra = DogListFilters(sanitari: {DogSanitario.vacciniScaduti});
+    List<Dog> run(List<HealthRecord> health) =>
+        filterDogs([dog], query: '', now: now, extra: extra, health: health);
+    expect(run([vecchio]), hasLength(1));
+    expect(run([vecchio, rinnovo]), isEmpty);
+    final altro = testHealth(
+      id: 'h3',
+      dogId: 'fido',
+      data: DateTime(2026, 1, 5),
+      prossimaScadenza: DateTime(2027, 1, 5),
+      descrizione: 'Cimurro',
+    );
+    expect(run([vecchio, altro]), hasLength(1));
   });
 
   test('il filtro Taglia grande lascia solo i cani grandi', () async {

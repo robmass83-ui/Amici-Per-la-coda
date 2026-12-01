@@ -192,9 +192,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(share.lastFileName, 'anagrafe_cani.csv');
     expect(share.lastMime, 'text/csv');
-    final csv = utf8.decode(share.lastBytes!);
+    expect(share.lastBytes!.sublist(0, 3), [0xEF, 0xBB, 0xBF]);
+    final csv = utf8.decode(share.lastBytes!.sublist(3));
     final lines = csv.trimRight().split('\n');
-    expect(lines.first.split(','), anagrafeCsvHeaders);
+    expect(lines.first.split(';'), anagrafeCsvHeaders);
     expect(lines.length, dogs.length + 1);
     expect(csv, contains('Ada'));
     expect(csv, contains('Dino'));
@@ -204,10 +205,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(share.lastFileName, 'report_2026.pdf');
     expect(share.lastMime, 'application/pdf');
-    expect(
-      String.fromCharCodes(share.lastBytes!.sublist(0, 4)),
-      '%PDF',
-    );
+    expect(String.fromCharCodes(share.lastBytes!.sublist(0, 4)), '%PDF');
   });
 
   testWidgets('Esporta scheda in PDF dalla tab Altro apre l\'anteprima', (
@@ -269,7 +267,11 @@ void main() {
     for (final width in widths) {
       await pumpStats(tester, size: Size(width, 640));
       expect(tester.takeException(), isNull, reason: '${width.toInt()} dp');
-      expect(horizontalScrollables(), findsNothing, reason: '${width.toInt()} dp');
+      expect(
+        horizontalScrollables(),
+        findsNothing,
+        reason: '${width.toInt()} dp',
+      );
     }
   });
 

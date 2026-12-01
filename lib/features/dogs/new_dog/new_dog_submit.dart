@@ -12,9 +12,13 @@ import 'new_dog_draft.dart';
 import 'new_dog_draft_store.dart';
 
 class NewDogSubmitResult {
-  const NewDogSubmitResult({required this.dogId});
+  const NewDogSubmitResult({required this.dogId, this.photosFailed = false});
 
   final String dogId;
+
+  /// Il cane è stato creato ma il caricamento delle foto è fallito: la bozza
+  /// è già stata cancellata e le foto vanno riprovate dalla galleria.
+  final bool photosFailed;
 }
 
 Future<NewDogSubmitResult> submitNewDog({
@@ -163,18 +167,23 @@ Future<NewDogSubmitResult> submitNewDog({
     }
   }
 
+  var photosFailed = false;
   if (photoRepo != null && photos.isNotEmpty) {
     final cover = draft.coverIndex.clamp(0, photos.length - 1);
-    for (var i = 0; i < photos.length; i++) {
-      await photoRepo.upload(
-        id,
-        photos[i],
-        asCover: i == cover,
-        createdBy: uid,
-      );
+    try {
+      for (var i = 0; i < photos.length; i++) {
+        await photoRepo.upload(
+          id,
+          photos[i],
+          asCover: i == cover,
+          createdBy: uid,
+        );
+      }
+    } catch (_) {
+      photosFailed = true;
     }
   }
 
   await drafts?.clear(uid);
-  return NewDogSubmitResult(dogId: id);
+  return NewDogSubmitResult(dogId: id, photosFailed: photosFailed);
 }

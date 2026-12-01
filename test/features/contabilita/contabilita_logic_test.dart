@@ -141,6 +141,25 @@ void main() {
     expect(csv.contains('"dice ""ciao"";\nok"'), isTrue);
   });
 
+  test('csv: testi neutralizzati, importi negativi restano numeri', () {
+    final base = doc(
+      id: 'z',
+      nome: '=CMD()',
+      data: DateTime(2026, 3, 12),
+      mime: 'application/pdf',
+    );
+    final csv = riepilogoCsv([
+      (
+        doc: base.copyWith(importo: -5, descrizione: '@nota'),
+        fileName: 'f.pdf',
+      ),
+    ]);
+    expect(csv.contains("'=CMD();"), isTrue);
+    expect(csv.contains("'@nota"), isTrue);
+    expect(csv.contains(';-5,00;'), isTrue);
+    expect(csv.contains("'-5,00"), isFalse);
+  });
+
   test('i nomi zip restano univoci anche se un suffisso è già un nome', () {
     final nomi = assegnaNomiZip([
       doc(id: 'a', nome: 'foo'),

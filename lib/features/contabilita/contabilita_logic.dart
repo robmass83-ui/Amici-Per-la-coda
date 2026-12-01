@@ -1,3 +1,4 @@
+import '../../core/csv_safe.dart';
 import '../../data/models/documento_contabile.dart';
 
 const contabilitaAvviso400 =
@@ -214,13 +215,14 @@ String riepilogoCsv(List<({DocumentoContabile doc, String fileName})> rows) {
     final importo = doc.importo?.toStringAsFixed(2).replaceAll('.', ',') ?? '';
     csv.write(
       [
-        doc.nome,
-        data,
-        doc.tipologia.etichetta,
-        importo,
-        doc.descrizione,
-        row.fileName,
-      ].map(_campoCsv).join(';'),
+        _campoCsv(doc.nome),
+        _campoCsv(data),
+        _campoCsv(doc.tipologia.etichetta),
+        // Importo numerico: niente neutralizzazione, Excel deve poterlo sommare.
+        _campoCsvNumerico(importo),
+        _campoCsv(doc.descrizione),
+        _campoCsv(row.fileName),
+      ].join(';'),
     );
     csv.write('\r\n');
   }
@@ -237,9 +239,6 @@ String _estensione(String mime) {
   };
 }
 
-String _campoCsv(String valore) {
-  if (!valore.contains(RegExp(r'[";\r\n]'))) {
-    return valore;
-  }
-  return '"${valore.replaceAll('"', '""')}"';
-}
+String _campoCsv(String valore) => csvField(valore);
+
+String _campoCsvNumerico(String valore) => valore;

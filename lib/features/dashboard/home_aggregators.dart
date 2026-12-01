@@ -12,6 +12,7 @@ import '../dogs/dog_labels.dart';
 import '../dogs/health_due.dart';
 import '../dogs/health_labels.dart';
 import '../dogs/tab_labels.dart';
+import '../../core/date_days.dart';
 
 class TodoItem {
   const TodoItem({
@@ -268,7 +269,7 @@ List<TodoItem> _scadenzeScadute(
       continue;
     }
     final dog = dogs.firstWhere((d) => d.id == record.dogId);
-    final days = today.difference(day).inDays;
+    final days = giorniTra(day, today);
     out.add(
       TodoItem(
         icon: AppIcons.scadenza,
@@ -361,7 +362,7 @@ List<TodoItem> _richiesteFerme(
     if (adoption.stato != AdoptionStato.ricevuta) {
       continue;
     }
-    final elapsed = today.difference(dateOnly(adoption.dataRichiesta)).inDays;
+    final elapsed = giorniTra(adoption.dataRichiesta, today);
     if (elapsed <= 7) {
       continue;
     }
@@ -420,9 +421,7 @@ HomeSummary buildHomeSummary({
 }
 
 String richiestaStatoDescrittivo(Adoption adoption, DateTime now) {
-  final days = dateOnly(now)
-      .difference(dateOnly(adoption.dataRichiesta))
-      .inDays;
+  final days = giorniTra(adoption.dataRichiesta, now);
   final stato = adoptionStatoLabel(adoption.stato).toLowerCase();
   if (days <= 0) {
     return 'Inviata oggi · $stato';

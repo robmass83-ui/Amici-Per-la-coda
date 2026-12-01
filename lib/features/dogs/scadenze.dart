@@ -1,12 +1,11 @@
 import '../../core/format_it.dart';
+import '../../core/date_days.dart';
 
 enum ScadenzaFascia { scaduto, entro7, entro30, lontano }
 
-DateTime _dateOnly(DateTime value) => DateTime(value.year, value.month, value.day);
-
 /// Giorni interi dalla mezzanotte di [now] alla mezzanotte di [scadenza].
 int giorniAllaScadenza(DateTime scadenza, DateTime now) {
-  return _dateOnly(scadenza).difference(_dateOnly(now)).inDays;
+  return giorniTra(now, scadenza);
 }
 
 ScadenzaFascia fasciaScadenza(DateTime scadenza, DateTime now) {

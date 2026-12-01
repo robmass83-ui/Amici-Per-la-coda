@@ -75,10 +75,7 @@ void main() {
       testExpense(id: 'e2', importo: 50, data: DateTime.utc(2025, 4, 1)),
     ];
     final sponsorships = [
-      testSponsorship(
-        importoMensile: 15,
-        dal: DateTime.utc(2026, 1, 1),
-      ),
+      testSponsorship(importoMensile: 15, dal: DateTime.utc(2026, 1, 1)),
     ];
     final stats = buildYearStats(
       dogs: dogs,
@@ -117,11 +114,14 @@ void main() {
       testDog(id: 'c', nome: 'Ciro', archiviato: true),
     ];
     final csv = anagrafeCsvDi(dogs);
-    final lines = csv.trimRight().split('\n');
-    expect(lines.first.split(','), anagrafeCsvHeaders);
+    expect(csv.codeUnitAt(0), 0xFEFF);
+    final lines = csv.substring(1).trimRight().split('\n');
+    expect(lines.first.split(';'), anagrafeCsvHeaders);
     expect(lines.length, 4);
     expect(lines[1], contains('Ada, la seconda'));
-    expect(lines[1].startsWith('"Ada, la seconda"'), isTrue);
+    expect(lines[1].startsWith('Ada, la seconda;'), isTrue);
+    expect(lines[1], contains("'222"));
+    expect(lines[2], contains("'111"));
     expect(csv, contains('Brio'));
     expect(csv, contains('Ciro'));
     expect(csv, contains('Microchip'));

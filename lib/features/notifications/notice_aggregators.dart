@@ -12,6 +12,7 @@ import '../dashboard/home_aggregators.dart';
 import '../dogs/dog_labels.dart';
 import '../dogs/health_due.dart';
 import '../dogs/health_labels.dart';
+import '../../core/date_days.dart';
 
 enum NoticeSeverity { urgente, daFare, info }
 
@@ -60,7 +61,7 @@ String noticeDayLabel(DateTime at, DateTime now) {
   if (day == today) {
     return 'Oggi';
   }
-  if (day == today.subtract(const Duration(days: 1))) {
+  if (day == DateTime(today.year, today.month, today.day - 1)) {
     return 'Ieri';
   }
   return formatItalianDate(day);
@@ -114,7 +115,7 @@ List<AppNotice> _scadenze(
       continue;
     }
     final dog = dogs.firstWhere((d) => d.id == record.dogId);
-    final days = today.difference(day).inDays;
+    final days = giorniTra(day, today);
     final nome = dogDisplayName(dog.nome);
     out.add(
       AppNotice(
@@ -210,7 +211,7 @@ List<AppNotice> _richieste(
     if (adoption.stato != AdoptionStato.ricevuta) {
       continue;
     }
-    final elapsed = today.difference(dateOnly(adoption.dataRichiesta)).inDays;
+    final elapsed = giorniTra(adoption.dataRichiesta, today);
     if (elapsed <= 7) {
       continue;
     }

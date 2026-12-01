@@ -3,6 +3,7 @@ import 'package:amici_per_la_coda/data/photos/photo_codec.dart';
 import 'package:amici_per_la_coda/data/photos/photo_limit.dart';
 import 'package:amici_per_la_coda/features/dogs/dog_detail_page.dart';
 import 'package:amici_per_la_coda/features/dogs/dog_gallery_page.dart';
+import 'package:amici_per_la_coda/features/dogs/record_actions.dart';
 import 'package:amici_per_la_coda/router.dart';
 import 'package:amici_per_la_coda/ui/tokens.dart';
 import 'package:flutter/material.dart';
@@ -182,6 +183,52 @@ void main() {
     expect(find.byKey(DogGalleryPage.limitKey), findsOneWidget);
   });
 
+  testWidgets('elimina foto chiede conferma', (tester) async {
+    final dogs = InMemoryDogRepository(testListDogs());
+    final photos = InMemoryPhotoRepository(dogs: dogs);
+    final full = tinyPngBytes();
+    photos.seed(
+      Photo(
+        id: 'p-del',
+        dogId: 'fenice',
+        isCover: true,
+        w: 1,
+        h: 1,
+        mime: 'image/png',
+        thumb: full,
+        bytesFull: full.lengthInBytes,
+        createdAt: now,
+        createdBy: 'uid-1',
+      ),
+      full,
+    );
+    await signInAndPump(
+      tester,
+      location: AppRoutes.dogFoto('fenice'),
+      dogs: dogs,
+      photos: photos,
+      settle: false,
+    );
+
+    await tester.tap(find.byKey(DogGalleryPage.deleteKey('p-del')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Eliminare questa foto?'), findsOneWidget);
+
+    await tester.tap(find.byKey(ConfirmActionKeys.cancel));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byKey(DogGalleryPage.deleteKey('p-del')), findsOneWidget);
+
+    await tester.tap(find.byKey(DogGalleryPage.deleteKey('p-del')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.byKey(ConfirmActionKeys.confirm));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byKey(DogGalleryPage.deleteKey('p-del')), findsNothing);
+  });
+
   testWidgets('la lista cani carica solo le thumb', (tester) async {
     final dogs = InMemoryDogRepository(testListDogs());
     final photos = InMemoryPhotoRepository(dogs: dogs);
@@ -214,32 +261,35 @@ void main() {
     expect(photos.watchCoversCalls, 1);
   });
 
-  test('upload oltre 20 foto sul repository solleva PhotoLimitReached', () async {
-    final dogs = InMemoryDogRepository(testListDogs());
-    final photos = InMemoryPhotoRepository(dogs: dogs);
-    final full = tinyPngBytes();
-    for (var i = 0; i < photoMaxPerDog; i++) {
-      photos.seed(
-        Photo(
-          id: 'p$i',
-          dogId: 'fenice',
-          isCover: i == 0,
-          w: 1,
-          h: 1,
-          mime: 'image/png',
-          thumb: tinyPngBytes(),
-          bytesFull: full.lengthInBytes,
-          createdAt: now.subtract(Duration(minutes: i)),
-          createdBy: 'uid-1',
-        ),
-        full,
+  test(
+    'upload oltre 20 foto sul repository solleva PhotoLimitReached',
+    () async {
+      final dogs = InMemoryDogRepository(testListDogs());
+      final photos = InMemoryPhotoRepository(dogs: dogs);
+      final full = tinyPngBytes();
+      for (var i = 0; i < photoMaxPerDog; i++) {
+        photos.seed(
+          Photo(
+            id: 'p$i',
+            dogId: 'fenice',
+            isCover: i == 0,
+            w: 1,
+            h: 1,
+            mime: 'image/png',
+            thumb: tinyPngBytes(),
+            bytesFull: full.lengthInBytes,
+            createdAt: now.subtract(Duration(minutes: i)),
+            createdBy: 'uid-1',
+          ),
+          full,
+        );
+      }
+      await expectLater(
+        photos.upload('fenice', tinyPngBytes(), createdBy: 'uid-1'),
+        throwsA(isA<PhotoLimitReached>()),
       );
-    }
-    await expectLater(
-      photos.upload('fenice', tinyPngBytes(), createdBy: 'uid-1'),
-      throwsA(isA<PhotoLimitReached>()),
-    );
-  });
+    },
+  );
 
   testWidgets(
     'il menu Aggiungi foto resta sopra la barra di sistema e si può toccare',
@@ -275,7 +325,9 @@ void main() {
   );
 
   for (final width in widths) {
-    testWidgets('galleria senza overflow a ${width.toInt()} dp', (tester) async {
+    testWidgets('galleria senza overflow a ${width.toInt()} dp', (
+      tester,
+    ) async {
       final dogs = InMemoryDogRepository(testListDogs());
       final photos = InMemoryPhotoRepository(dogs: dogs);
       photos.seed(

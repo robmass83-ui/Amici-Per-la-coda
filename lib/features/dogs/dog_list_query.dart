@@ -2,6 +2,7 @@ import '../../data/dog_archive.dart';
 import '../../data/models/dog.dart';
 import '../../data/models/enums.dart';
 import '../../data/models/health_record.dart';
+import 'health_due.dart';
 
 const dogListPageSize = 20;
 
@@ -88,7 +89,7 @@ List<Dog> filterDogs(
 }) {
   final needle = query.trim().toLowerCase();
   final filtered = dogs.where((dog) {
-    if (!_matchesFilter(dog, filter, now)) {
+    if (!_matchesFilter(dog, filter, now, extra: extra)) {
       return false;
     }
     if (!_matchesExtra(dog, extra, health, now)) {
@@ -150,17 +151,26 @@ int countForFilter(
       .where(
         (dog) =>
             _matchesExtra(dog, extra, health, now) &&
-            _matchesFilter(dog, filter, now),
+            _matchesFilter(dog, filter, now, extra: extra),
       )
       .length;
 }
 
-bool _matchesFilter(Dog dog, DogQuickFilter? filter, DateTime now) {
+bool _matchesFilter(
+  Dog dog,
+  DogQuickFilter? filter,
+  DateTime now, {
+  DogListFilters extra = const DogListFilters(),
+}) {
   if (filter == DogQuickFilter.adottati) {
     return dog.stato == DogStato.adottato;
   }
   if (dogInArchivio(dog)) {
-    return false;
+    // Con lo stato «Adottato» scelto nei filtri, gli adottati (che sono
+    // archiviati) restano visibili.
+    return filter == null &&
+        dog.stato == DogStato.adottato &&
+        extra.stati.contains(DogStato.adottato);
   }
   return switch (filter) {
     null => true,
@@ -234,8 +244,14 @@ bool _matchesCompat(Dog dog, DogCompat item) {
 
 bool _vaccinoScaduto(Dog dog, List<HealthRecord> health, DateTime now) {
   final today = DateTime(now.year, now.month, now.day);
-  for (final record in health) {
-    if (record.dogId != dog.id || record.tipo != HealthTipo.vaccino) {
+  // Solo l'ultimo record per (tipo, descrizione): un rinnovo sostituisce il
+  // vaccino precedente, che non risulta più scaduto.
+  final own = [
+    for (final record in health)
+      if (record.dogId == dog.id) record,
+  ];
+  for (final record in latestHealthPerDogAndType(own)) {
+    if (record.tipo != HealthTipo.vaccino) {
       continue;
     }
     final scadenza = record.prossimaScadenza;
