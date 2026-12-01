@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/clock.dart';
 import '../../core/format_it.dart';
 import '../../data/data_providers.dart';
 import '../../data/documents/template_assets.dart';
@@ -14,7 +15,6 @@ import '../../ui/tokens.dart';
 import '../affido/affido_providers.dart';
 import '../auth/auth_providers.dart';
 import '../documents/template_share.dart';
-import '../dogs/dogs_providers.dart';
 import '../dogs/record_actions.dart';
 import 'add_modulo_sheet.dart';
 import 'modulo_labels.dart';
@@ -150,7 +150,7 @@ class _ModuloDetailSheetState extends ConsumerState<ModuloDetailSheet> {
       return;
     }
     final uid = ref.read(authRepositoryProvider).currentUser?.uid ?? '';
-    final now = ref.read(dogListNowProvider);
+    final now = ref.read(clockProvider)();
     await repo.save(
       widget.template.copyWith(
         visibilita: value,
@@ -181,7 +181,7 @@ class _ModuloDetailSheetState extends ConsumerState<ModuloDetailSheet> {
     }
     setState(() => _busy = true);
     final uid = ref.read(authRepositoryProvider).currentUser?.uid ?? '';
-    final now = ref.read(dogListNowProvider);
+    final now = ref.read(clockProvider)();
     final next = widget.template.versione + 1;
     await repo.save(
       widget.template.copyWith(

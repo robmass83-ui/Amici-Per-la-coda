@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/clock.dart';
 import '../../../core/format_it.dart';
 import '../../../data/data_providers.dart';
 import '../../../data/models/shelter_box.dart';
@@ -241,7 +242,7 @@ class _NewDogWizardPageState extends ConsumerState<NewDogWizardPage> {
         photos: List<Uint8List>.of(_photos),
         dogs: dogs,
         uid: uid,
-        now: _now,
+        now: ref.read(clockProvider)(),
         health: ref.read(healthRepositoryProvider),
         weights: ref.read(weightRepositoryProvider),
         photoRepo: ref.read(photoRepositoryProvider),

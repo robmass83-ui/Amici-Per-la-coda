@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/clock.dart';
 import '../../core/format_it.dart';
 import '../../data/data_providers.dart';
 import '../../data/dog_archive.dart';
@@ -239,7 +240,7 @@ class DogAltroTab extends ConsumerWidget {
               }
               final uid =
                   ref.read(authRepositoryProvider).currentUser?.uid ?? '';
-              final now = ref.read(dogListNowProvider);
+              final now = ref.read(clockProvider)();
               await repo.save(
                 dog.copyWith(
                   referenteId: volunteer.id,
@@ -290,7 +291,7 @@ Future<void> archiviaSchedaCane({
     return;
   }
   final uid = ref.read(authRepositoryProvider).currentUser?.uid ?? '';
-  final now = ref.read(dogListNowProvider);
+  final now = ref.read(clockProvider)();
   await repo.save(applyArchivia(dog: dog, autoreId: uid, now: now));
   if (!context.mounted) {
     return;

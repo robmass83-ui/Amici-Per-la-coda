@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/clock.dart';
 import '../../core/new_id.dart';
 import '../../data/data_providers.dart';
 import '../../data/documents/document_codec.dart';
@@ -13,7 +14,6 @@ import '../../data/models/enums.dart';
 import '../../ui/components.dart';
 import '../../ui/tokens.dart';
 import '../auth/auth_providers.dart';
-import '../dogs/dogs_providers.dart';
 import 'template_visibilita_picker.dart';
 
 // ── CONTRATTO DI LAYOUT · Aggiungi modulo ──────────────────────────────────
@@ -123,7 +123,7 @@ class _AddModuloSheetState extends ConsumerState<AddModuloSheet> {
     }
     setState(() => _busy = true);
     final uid = ref.read(authRepositoryProvider).currentUser?.uid ?? '';
-    final now = ref.read(dogListNowProvider);
+    final now = ref.read(clockProvider)();
     final picked = _file!;
     await repo.save(
       DocumentTemplate(

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/clock.dart';
 import '../../data/data_providers.dart';
 import '../../data/models/adoption.dart';
 import '../../data/models/document_template.dart';
@@ -14,7 +15,6 @@ import '../affido/affido_copy.dart';
 import '../auth/auth_providers.dart';
 import '../dashboard/home_aggregators.dart';
 import '../dogs/dog_labels.dart';
-import '../dogs/dogs_providers.dart';
 
 List<DocumentTemplate> templatesSorted(List<DocumentTemplate> items) {
   return List<DocumentTemplate>.of(items)
@@ -59,7 +59,7 @@ Future<void> shareDocumentTemplate({
   if (adoption != null) {
     final repo = ref.read(adoptionRepositoryProvider);
     final uid = ref.read(authRepositoryProvider).currentUser?.uid ?? '';
-    final now = ref.read(dogListNowProvider);
+    final now = ref.read(clockProvider)();
     if (repo != null) {
       await repo.save(
         recordModuloInviato(

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/clock.dart';
 import '../../data/data_providers.dart';
 import '../../data/models/adopter.dart';
 import '../../data/models/adoption.dart';
@@ -26,7 +27,12 @@ final dogsStreamProvider = StreamProvider<List<Dog>>((ref) {
   return repo.watchAll();
 });
 
-final dogListNowProvider = Provider<DateTime>((ref) => DateTime.now());
+/// «Adesso» per la sola visualizzazione (età, scadenze, oggi). Si ricalcola
+/// al ritorno in primo piano e a mezzanotte (`NowRefresher`). Per i
+/// salvataggi usare `ref.read(clockProvider)()` al momento di salvare.
+final dogListNowProvider = Provider<DateTime>(
+  (ref) => ref.watch(clockProvider)(),
+);
 
 final dogByIdProvider = Provider.autoDispose.family<AsyncValue<Dog?>, String>((
   ref,

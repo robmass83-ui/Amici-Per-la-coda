@@ -5,6 +5,7 @@ import 'package:amici_per_la_coda/core/local_notifications.dart';
 import 'package:amici_per_la_coda/core/app_update/app_update_controller.dart';
 import 'package:amici_per_la_coda/core/app_update/installed_apk_share.dart';
 import 'package:amici_per_la_coda/core/app_version.dart';
+import 'package:amici_per_la_coda/core/clock.dart';
 import 'package:amici_per_la_coda/core/web_surface.dart';
 import 'package:amici_per_la_coda/data/data_providers.dart';
 import 'package:amici_per_la_coda/data/documents/document_file_picker.dart';
@@ -86,6 +87,7 @@ Future<void> pumpApp(
   DogDraftStore? drafts,
   MicrochipScanner? scanner,
   DateTime? dogListNow,
+  DateTime Function()? clock,
   bool settle = true,
   bool offline = false,
   bool dataFromCache = false,
@@ -195,6 +197,12 @@ Future<void> pumpApp(
           microchipScannerProvider.overrideWith((ref) => scanner),
         if (dogListNow != null)
           dogListNowProvider.overrideWith((ref) => dogListNow),
+        // Le date fissate per la vista valgono anche per i salvataggi,
+        // salvo un orologio esplicito.
+        if (clock != null)
+          clockProvider.overrideWithValue(clock)
+        else if (dogListNow != null)
+          clockProvider.overrideWithValue(() => dogListNow),
         homeOfflineProvider.overrideWith((ref) => offline),
         if (dataFromCache) ...[
           dogsFromCacheProvider.overrideWith((ref) => Stream.value(true)),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/clock.dart';
 import '../../core/format_it.dart';
 import '../../core/new_id.dart';
 import '../../data/data_providers.dart';
@@ -366,7 +367,7 @@ class _UploadSignedSheetState extends ConsumerState<UploadSignedSheet> {
       return;
     }
     final uid = ref.read(authRepositoryProvider).currentUser?.uid ?? '';
-    final now = ref.read(dogListNowProvider);
+    final now = ref.read(clockProvider)();
     final saved = await savePickedDocument(
       repository: repo,
       files: files,
@@ -438,7 +439,7 @@ class _UploadSignedSheetState extends ConsumerState<UploadSignedSheet> {
       return;
     }
     final uid = ref.read(authRepositoryProvider).currentUser?.uid ?? '';
-    final now = ref.read(dogListNowProvider);
+    final now = ref.read(clockProvider)();
     final result = advanceAdoption(
       adoption: adoption,
       dog: dog,

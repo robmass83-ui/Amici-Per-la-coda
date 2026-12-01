@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/clock.dart';
 import '../../core/format_it.dart';
 import '../../core/new_id.dart';
 import '../../data/data_providers.dart';
@@ -13,7 +14,6 @@ import '../../ui/components.dart';
 import '../../ui/tokens.dart';
 import '../auth/auth_providers.dart';
 import '../documents/document_actions.dart';
-import 'dogs_providers.dart';
 import 'tab_labels.dart';
 
 // ── CONTRATTO DI LAYOUT · Documento (AppDialog) ────────────────────────────
@@ -146,7 +146,7 @@ class _AddDocumentSheetState extends ConsumerState<AddDocumentSheet> {
           return;
         }
         final userId = ref.read(authRepositoryProvider).currentUser?.uid ?? '';
-        final now = ref.read(dogListNowProvider);
+        final now = ref.read(clockProvider)();
         await savePickedDocument(
           repository: repo,
           files: _files,

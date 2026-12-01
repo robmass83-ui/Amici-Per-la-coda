@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/clock.dart';
 import '../../core/firestore_codec.dart';
+import '../../core/new_id.dart';
 import '../../data/data_providers.dart';
 import '../../data/models/dog.dart';
 import '../../data/models/enums.dart';
@@ -174,10 +176,10 @@ class _DogDetailPageState extends ConsumerState<DogDetailPage>
     if (repo == null) {
       return;
     }
-    final now = ref.read(dogListNowProvider);
+    final now = ref.read(clockProvider)();
     final uid = ref.read(authRepositoryProvider).currentUser?.uid ?? '';
     final copy = dog.copyWith(
-      id: 'dup_${now.microsecondsSinceEpoch}',
+      id: newEntityId('dup', now),
       nome: 'Copia di ${dogDisplayName(dog.nome)}',
       microchip: '',
       archiviato: false,

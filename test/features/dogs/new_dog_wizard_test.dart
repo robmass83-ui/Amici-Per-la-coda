@@ -4,6 +4,7 @@ import 'package:amici_per_la_coda/features/dogs/new_dog/new_dog_draft_store.dart
 import 'package:amici_per_la_coda/features/dogs/new_dog/new_dog_wizard_page.dart';
 import 'package:amici_per_la_coda/router.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/dog_fixtures.dart';
@@ -37,6 +38,7 @@ void main() {
     InMemoryDogRepository? dogs,
     InMemoryDogDraftStore? drafts,
     FakeMicrochipScanner? scanner,
+    DateTime Function()? clock,
   }) async {
     final auth = FakeAuthRepository();
     await auth.signIn(
@@ -58,6 +60,7 @@ void main() {
       drafts: drafts,
       scanner: scanner ?? FakeMicrochipScanner(),
       dogListNow: now,
+      clock: clock,
     );
   }
 
@@ -122,6 +125,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(DogsPage), findsOneWidget);
     expect(find.text('Nerone'), findsOneWidget);
+  });
+
+  testWidgets('due cani creati di seguito restano due, con la data vera', (
+    tester,
+  ) async {
+    final dogs = InMemoryDogRepository();
+    var current = DateTime(2026, 9, 8, 23, 50);
+    await pumpWizard(tester, dogs: dogs, clock: () => current);
+
+    Future<void> creaCane(String nome) async {
+      await tester.enterText(find.byKey(NewDogWizardPage.nomeKey), nome);
+      await tester.tap(find.byKey(NewDogWizardPage.continuaKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(NewDogWizardPage.continuaKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(NewDogWizardPage.creaKey));
+      await tester.pumpAndSettle();
+      expect(find.byType(DogDetailPage), findsOneWidget);
+    }
+
+    await creaCane('Primo');
+    current = DateTime(2026, 9, 9, 9);
+    GoRouter.of(tester.element(find.byType(DogDetailPage))).go(AppRoutes.nuovo);
+    await tester.pumpAndSettle();
+    await creaCane('Secondo');
+
+    expect(dogs.items, hasLength(2));
+    final primo = dogs.items.singleWhere((dog) => dog.nome == 'Primo');
+    final secondo = dogs.items.singleWhere((dog) => dog.nome == 'Secondo');
+    expect(primo.audit.createdAt, DateTime(2026, 9, 8, 23, 50));
+    expect(secondo.audit.createdAt, DateTime(2026, 9, 9, 9));
+    expect(primo.id, isNot(secondo.id));
   });
 
   testWidgets('la bozza sopravvive alla chiusura dell\'app', (tester) async {

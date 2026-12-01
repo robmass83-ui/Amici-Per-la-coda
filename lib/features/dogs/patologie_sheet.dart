@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/clock.dart';
 import '../../data/data_providers.dart';
 import '../../data/models/dog.dart';
 import '../auth/auth_providers.dart';
 import '../../ui/components.dart';
 import '../../ui/tokens.dart';
-import 'dogs_providers.dart';
 import 'patologie.dart';
 
 // ── CONTRATTO DI LAYOUT · Patologie (AppDialog) ────────────────────────────
@@ -80,7 +80,7 @@ class _PatologieSheetState extends ConsumerState<PatologieSheet> {
       return;
     }
     final uid = ref.read(authRepositoryProvider).currentUser?.uid ?? '';
-    final now = ref.read(dogListNowProvider);
+    final now = ref.read(clockProvider)();
     setState(() {
       _saving = true;
       _formError = null;

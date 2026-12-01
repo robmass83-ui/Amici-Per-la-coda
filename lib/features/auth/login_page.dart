@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_version.dart';
 import '../../core/auth_errors.dart';
+import '../../core/clock.dart';
 import '../../core/web_surface.dart';
 import '../../ui/components.dart';
 import '../../ui/tokens.dart';
-import '../dogs/dogs_providers.dart';
 import '../dogs/record_actions.dart';
 import '../volunteers/volunteer_providers.dart';
 import 'auth_providers.dart';
@@ -278,7 +278,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         await service.recordLogin(
           uid: user.uid,
           email: user.email,
-          now: ref.read(dogListNowProvider),
+          now: ref.read(clockProvider)(),
         );
       }
     } on AuthFailure catch (error) {

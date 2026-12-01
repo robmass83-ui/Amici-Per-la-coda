@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/clock.dart';
 import '../../data/data_providers.dart';
 import '../../data/models/adoption.dart';
 import '../../data/models/app_document.dart';
@@ -235,7 +236,7 @@ class _AdoptionDetailPageState extends ConsumerState<AdoptionDetailPage> {
     }
     setState(() => _busy = true);
     try {
-      final now = ref.read(dogListNowProvider);
+      final now = ref.read(clockProvider)();
       final uid = ref.read(authRepositoryProvider).currentUser?.uid ?? '';
       final result = build(now, uid);
       await adoptions.save(result.adoption);

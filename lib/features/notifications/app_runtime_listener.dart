@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_connectivity.dart';
+import '../../core/clock.dart';
 import '../../core/local_notifications.dart';
 import '../../core/web_surface.dart';
 import '../../data/data_providers.dart';
@@ -98,7 +99,7 @@ class _AppRuntimeListenerState extends ConsumerState<AppRuntimeListener>
             orElse: () => const [],
           ),
       switches: NotificationSwitches.fromSettings(settings),
-      now: ref.read(dogListNowProvider),
+      now: ref.read(clockProvider)(),
     );
     await plugin.scheduleAll(plan);
   }

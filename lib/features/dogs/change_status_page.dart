@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/clock.dart';
 import '../../core/format_it.dart';
 import '../../data/data_providers.dart';
 import '../../data/models/dog.dart';
@@ -174,7 +175,7 @@ class _ChangeStatusPageState extends ConsumerState<ChangeStatusPage> {
     }
     setState(() => _busy = true);
     try {
-      final now = ref.read(dogListNowProvider);
+      final now = ref.read(clockProvider)();
       final updated = applyDogStato(
         dog: dog,
         stato: selected,

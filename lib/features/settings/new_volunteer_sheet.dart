@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/auth_errors.dart';
+import '../../core/clock.dart';
 import '../../data/models/enums.dart';
 import '../../data/models/volunteer.dart';
 import '../../ui/components.dart';
@@ -295,7 +296,7 @@ class _NewVolunteerSheetState extends ConsumerState<NewVolunteerSheet> {
         email: email,
         password: password,
         ruolo: _ruolo,
-        now: ref.read(dogListNowProvider),
+        now: ref.read(clockProvider)(),
       );
       if (!mounted) {
         return;
@@ -344,7 +345,7 @@ class _NewVolunteerSheetState extends ConsumerState<NewVolunteerSheet> {
         volunteer: volunteer,
         attivo: true,
         editorUid: uid,
-        now: ref.read(dogListNowProvider),
+        now: ref.read(clockProvider)(),
         all: all,
       );
       if (!mounted) {

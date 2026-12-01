@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/clock.dart';
 import '../../core/format_it.dart';
 import '../../data/data_providers.dart';
 import '../../data/models/enums.dart';
@@ -91,7 +92,7 @@ class _AddNoteSheetState extends ConsumerState<AddNoteSheet> {
       return;
     }
     final userId = ref.read(authRepositoryProvider).currentUser?.uid ?? '';
-    final now = ref.read(dogListNowProvider);
+    final now = ref.read(clockProvider)();
     setState(() {
       _saving = true;
       _formError = null;

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/app_version.dart';
+import '../../core/clock.dart';
 import '../../core/firestore_codec.dart';
 import '../../core/format_it.dart';
 import '../../data/backup_json.dart';
@@ -498,7 +499,7 @@ Future<void> _saveNotifiche(
   if (repo == null) {
     return;
   }
-  final now = ref.read(dogListNowProvider);
+  final now = ref.read(clockProvider)();
   final uid = ref.read(authRepositoryProvider).currentUser?.uid ?? '';
   final base = current ??
       AssociationSettings(
@@ -545,7 +546,7 @@ Future<void> _exportCsv(BuildContext context, WidgetRef ref) async {
 }
 
 Future<void> _exportBackup(BuildContext context, WidgetRef ref) async {
-  final now = ref.read(dogListNowProvider);
+  final now = ref.read(clockProvider)();
   final backup = buildBackupMap(
     exportedAt: now,
     dogs: ref.read(dogsStreamProvider).maybeWhen(

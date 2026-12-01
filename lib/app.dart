@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/app_navigation.dart';
+import 'features/dogs/now_refresher.dart';
 import 'router.dart';
 import 'ui/components.dart';
 import 'ui/theme.dart';
@@ -45,7 +46,9 @@ class _AmiciPerLaCodaAppState extends ConsumerState<AmiciPerLaCodaApp>
       theme: buildAppTheme(),
       routerConfig: router,
       builder: (context, child) {
-        return WebContentColumn(child: child ?? const SizedBox.shrink());
+        return NowRefresher(
+          child: WebContentColumn(child: child ?? const SizedBox.shrink()),
+        );
       },
     );
   }

@@ -4,13 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/clock.dart';
 import '../../core/firestore_codec.dart';
 import '../../data/data_providers.dart';
 import '../../data/models/association_settings.dart';
 import '../../ui/components.dart';
 import '../../ui/tokens.dart';
 import '../auth/auth_providers.dart';
-import '../dogs/dogs_providers.dart';
 
 // ── CONTRATTO DI LAYOUT · Modifica dati associazione ───────────────────────
 // AppSheet titolo "Dati associazione"
@@ -103,7 +103,7 @@ class _EditAssociationSheetState extends ConsumerState<EditAssociationSheet> {
       return;
     }
     setState(() => _busy = true);
-    final now = ref.read(dogListNowProvider);
+    final now = ref.read(clockProvider)();
     final uid = ref.read(authRepositoryProvider).currentUser?.uid ?? '';
     final previous = widget.current;
     final audit = previous == null

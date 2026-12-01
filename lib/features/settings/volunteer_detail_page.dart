@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/auth_errors.dart';
+import '../../core/clock.dart';
 import '../../core/format_it.dart';
 import '../../data/models/enums.dart';
 import '../../data/models/volunteer.dart';
@@ -256,7 +257,7 @@ class _VolunteerDetailPageState extends ConsumerState<VolunteerDetailPage> {
     }
     final service = ref.read(volunteerAccountServiceProvider);
     final uid = ref.read(authRepositoryProvider).currentUser?.uid ?? '';
-    final now = ref.read(dogListNowProvider);
+    final now = ref.read(clockProvider)();
     if (service == null) {
       setState(() => _error = 'Archivio non disponibile.');
       return;
@@ -351,7 +352,7 @@ class _VolunteerDetailPageState extends ConsumerState<VolunteerDetailPage> {
         volunteer: volunteer,
         attivo: attivo,
         editorUid: uid,
-        now: ref.read(dogListNowProvider),
+        now: ref.read(clockProvider)(),
         all: all,
       );
       if (mounted) {
