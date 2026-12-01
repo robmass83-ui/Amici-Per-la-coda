@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/clock.dart';
 import '../../data/data_providers.dart';
+import '../auth/auth_providers.dart';
 import '../../data/models/adopter.dart';
 import '../../data/models/adoption.dart';
 import '../../data/models/app_document.dart';
@@ -20,6 +21,8 @@ import '../adoptions/family_link.dart';
 /// Elenco cani. Non autoDispose: resta acceso con i tab (`indexedStack`)
 /// e il listener Firestore non si riapre al cambio sezione.
 final dogsStreamProvider = StreamProvider<List<Dog>>((ref) {
+  // Riparte al cambio utente: i listener morti al signOut non si riattivano da soli.
+  ref.watch(signedInUserProvider.select((u) => u?.uid));
   final repo = ref.watch(dogRepositoryProvider);
   if (repo == null) {
     return Stream.value(const <Dog>[]);
@@ -49,6 +52,8 @@ final dogByIdProvider = Provider.autoDispose.family<AsyncValue<Dog?>, String>((
 });
 
 final adoptionsStreamProvider = StreamProvider<List<Adoption>>((ref) {
+  // Riparte al cambio utente: i listener morti al signOut non si riattivano da soli.
+  ref.watch(signedInUserProvider.select((u) => u?.uid));
   final repo = ref.watch(adoptionRepositoryProvider);
   if (repo == null) {
     return Stream.value(const <Adoption>[]);
@@ -132,6 +137,8 @@ final documentsByDogProvider = StreamProvider.autoDispose
     });
 
 final documentsStreamProvider = StreamProvider<List<AppDocument>>((ref) {
+  // Riparte al cambio utente: i listener morti al signOut non si riattivano da soli.
+  ref.watch(signedInUserProvider.select((u) => u?.uid));
   final repo = ref.watch(documentRepositoryProvider);
   if (repo == null) {
     return Stream.value(const <AppDocument>[]);
@@ -140,6 +147,8 @@ final documentsStreamProvider = StreamProvider<List<AppDocument>>((ref) {
 });
 
 final volunteersStreamProvider = StreamProvider<List<Volunteer>>((ref) {
+  // Riparte al cambio utente: i listener morti al signOut non si riattivano da soli.
+  ref.watch(signedInUserProvider.select((u) => u?.uid));
   final repo = ref.watch(volunteerRepositoryProvider);
   if (repo == null) {
     return Stream.value(const <Volunteer>[]);
@@ -160,6 +169,8 @@ final photoPickerProvider = Provider<PhotoPicker>((ref) => ImagePhotoPicker());
 /// Unica query foto per lista/home/scheda: `photos.where(isCover == true)`.
 /// Non autoDispose: resta acceso con i tab (`indexedStack`) e non si riapre.
 final coverPhotosProvider = StreamProvider<Map<String, Photo>>((ref) {
+  // Riparte al cambio utente: i listener morti al signOut non si riattivano da soli.
+  ref.watch(signedInUserProvider.select((u) => u?.uid));
   final repo = ref.watch(photoRepositoryProvider);
   if (repo == null) {
     return Stream.value(const <String, Photo>{});

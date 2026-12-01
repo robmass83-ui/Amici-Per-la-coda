@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 DateTime? dateTimeFrom(dynamic value) {
   if (value == null) {
@@ -202,9 +203,7 @@ Stream<bool> sessionCacheFreshness({
           break;
         }
         await Future<void>.delayed(
-          attempt == 0
-              ? Duration.zero
-              : const Duration(milliseconds: 250),
+          attempt == 0 ? Duration.zero : const Duration(milliseconds: 250),
         );
       }
     }
@@ -217,6 +216,10 @@ Stream<bool> sessionCacheFreshness({
 class SharedQuerySnapshots {
   SharedQuerySnapshots(Query<Map<String, dynamic>> query)
     : _source = query.snapshots(includeMetadataChanges: true);
+
+  /// Per i test: sorgente arbitraria (ogni `listen` deve poter ripartire).
+  @visibleForTesting
+  SharedQuerySnapshots.fromSource(this._source);
 
   final Stream<QuerySnapshot<Map<String, dynamic>>> _source;
   QuerySnapshot<Map<String, dynamic>>? _last;
@@ -242,6 +245,11 @@ class SharedQuerySnapshots {
         ..onPause = sub.pause
         ..onResume = sub.resume
         ..onCancel = sub.cancel;
+      // Dopo un errore (es. permission-denied al logout) la sorgente è morta
+      // ma il controller ha ancora ascoltatori: `onListen` non scatterebbe.
+      if (_sub == null) {
+        _start();
+      }
     });
   }
 
