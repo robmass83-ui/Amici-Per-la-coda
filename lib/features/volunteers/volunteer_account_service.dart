@@ -152,13 +152,8 @@ class VolunteerAccountService {
         'Deve restare almeno un presidente attivo.',
       );
     }
-    try {
-      // Senza token salvato l'accesso Auth di un altro utente non si può
-      // rimuovere dal client: resta da Firebase console → Authentication.
-      await auth.deleteUserAccount(uid: volunteer.id, refreshToken: null);
-    } catch (_) {
-      // Il profilo si toglie anche se Firebase Auth non lo consente.
-    }
+    // L'accesso Auth di un altro utente non si rimuove dal client: la UI
+    // avvisa di toglierlo da Firebase console → Authentication.
     await volunteers.delete(volunteer.id);
   }
 
@@ -200,7 +195,6 @@ class VolunteerAccountService {
     required String uid,
     required String email,
     required DateTime now,
-    String? password,
   }) async {
     var all = await volunteers.watchAll().first;
     all = await _repairCrossedIdentity(

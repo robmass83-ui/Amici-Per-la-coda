@@ -279,7 +279,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           uid: user.uid,
           email: user.email,
           now: ref.read(dogListNowProvider),
-          password: password,
         );
       }
     } on AuthFailure catch (error) {

@@ -397,7 +397,11 @@ class _VolunteerDetailPageState extends ConsumerState<VolunteerDetailPage> {
       if (!mounted) {
         return;
       }
-      AppToast.show(context, 'Account di $nome eliminato.');
+      AppToast.show(
+        context,
+        "Account di $nome eliminato. Per eliminare anche l'accesso, "
+        "rimuovi l'utente dalla console Firebase → Authentication.",
+      );
       Navigator.of(context, rootNavigator: true).pop();
     } on AuthFailure catch (error) {
       if (mounted) {

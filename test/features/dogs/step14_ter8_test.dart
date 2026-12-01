@@ -566,7 +566,6 @@ void main() {
       uid: 'uid-1',
       email: 'giovanna@amiciperlacoda.it',
       now: now,
-      password: 'corretta',
     );
     expect(volunteers.items.single.ultimoAccesso, isNotNull);
     await service.completePasswordChange(
@@ -838,6 +837,12 @@ void main() {
       expect(volunteers.items.where((item) => item.id == 'uid-2'), isEmpty);
       expect(find.byType(VolunteerDetailPage), findsNothing);
       expect(find.textContaining('Account di Marzia Masala eliminato'), findsOneWidget);
+      expect(
+        find.textContaining(
+          "rimuovi l'utente dalla console Firebase → Authentication.",
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Marzia Masala'), findsNothing);
     },
   );
