@@ -180,7 +180,6 @@ I volontari usano l'app ogni giorno su 3–4 telefoni Android (APK in sideload, 
   - niente numeri negativi o infiniti.
 - **Cure:** modificare o cancellare una cura aggiorna o cancella la spesa collegata.
 - **«Duplica cane»:** non copia box, stato, storico e conteggio foto.
-- **Adottabilità:** «non ancora adottabile» si conserva. Se lo schema ha solo un booleano, si aggiunge un campo opzionale `adottabileNonAncora`; i lettori vecchi lo ignorano.
 - **Controlli `mounted`** dove mancano.
 - **Router:**
   - `int.tryParse` nelle rotte della contabilità;
