@@ -121,8 +121,10 @@ class _AnnoContabilePageState extends ConsumerState<AnnoContabilePage> {
     if (repo == null) {
       return;
     }
-    _esportando = true;
-    setState(() => _erroreExport = null);
+    setState(() {
+      _esportando = true;
+      _erroreExport = null;
+    });
     try {
       final bytes = await esportaZipAnno(
         repo: repo,
@@ -142,7 +144,9 @@ class _AnnoContabilePageState extends ConsumerState<AnnoContabilePage> {
         setState(() => _erroreExport = error.toString());
       }
     } finally {
-      _esportando = false;
+      if (mounted) {
+        setState(() => _esportando = false);
+      }
     }
   }
 
@@ -199,7 +203,7 @@ class _AnnoContabilePageState extends ConsumerState<AnnoContabilePage> {
                       label: 'Esporta documentazione annuale',
                       variant: AppButtonVariant.ghost,
                       expand: false,
-                      onPressed: documentiDellAnno.isEmpty
+                      onPressed: documentiDellAnno.isEmpty || _esportando
                           ? null
                           : () => _esporta(documentiDellAnno),
                     ),

@@ -138,6 +138,27 @@ void main() {
     },
   );
 
+  test('residui alla generazione successiva vengono sovrascritti', () async {
+    final db = FakeFirebaseFirestore();
+    final repo = FirestoreContabilitaRepository(db);
+    await repo.saveNuovo(sample(dimensione: 2), Uint8List.fromList([1, 1]));
+    final chunks = db
+        .collection('contabilita')
+        .doc('c1')
+        .collection('g')
+        .doc('2')
+        .collection('chunks');
+    await chunks.doc('0').set({'index': 0, 'b64': 'AAAA'});
+    await chunks.doc('1').set({'index': 1, 'b64': 'AAAA'});
+
+    await repo.replaceFile(
+      sample(dimensione: 3),
+      Uint8List.fromList([2, 2, 2]),
+    );
+
+    expect(await repo.loadBytes('c1'), Uint8List.fromList([2, 2, 2]));
+  });
+
   test('un file oltre un chunk viene scritto in due documenti', () async {
     final db = FakeFirebaseFirestore();
     final repo = FirestoreContabilitaRepository(db);

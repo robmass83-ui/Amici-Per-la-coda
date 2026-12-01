@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/clock.dart';
 import '../../data/data_providers.dart';
 import '../../ui/components.dart';
 import '../../ui/tokens.dart';
@@ -63,7 +64,7 @@ class _RenameSettoreSheetState extends ConsumerState<RenameSettoreSheet> {
       return;
     }
     final userId = ref.read(authRepositoryProvider).currentUser?.uid ?? '';
-    final now = DateTime.now();
+    final now = ref.read(clockProvider)();
     final boxes = await boxesRepo.watchAll().first;
     final rinominati = [
       for (final box in boxes)

@@ -121,13 +121,8 @@ class FirestoreContabilitaRepository implements ContabilitaRepository {
       return intFrom(current.data()?['generation']);
     });
     final newGeneration = base + 1;
-    final occupata = await _chunks(doc.id, newGeneration).doc('0').get();
-    if (occupata.exists) {
-      throw StateError(
-        'Il file di questo documento è in corso di sostituzione da un altro '
-        'utente. Riprova tra poco.',
-      );
-    }
+    // Limite noto: due scrittori in gara prima del primo commit possono
+    // mescolare i pezzi (le regole vietano un campo di prenotazione).
     var conflitto = false;
     try {
       await _writeChunks(doc.id, newGeneration, chunks);
@@ -156,7 +151,7 @@ class FirestoreContabilitaRepository implements ContabilitaRepository {
       // In caso di conflitto i pezzi di questa generazione possono essere
       // dell'altro utente: non si toccano.
       if (!conflitto) {
-        await _deleteGeneration(doc.id, newGeneration);
+        await _deleteGenerationIgnoringErrors(doc.id, newGeneration);
       }
       rethrow;
     }
