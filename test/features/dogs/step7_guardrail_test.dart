@@ -32,6 +32,10 @@ void main() {
     final rules = File('backend/firestore.rules').readAsStringSync();
     expect(rules.contains('thumb.size() < 25000'), isTrue);
     expect(rules.contains('dati.size() < 600000'), isTrue);
-    expect(rules.contains("'photos'"), isTrue);
+    // Nessun catch-all può coprire `photos` e saltare i size() qui sopra.
+    expect(rules.contains('match /photos/{photoId}'), isTrue);
+    final code = rules.replaceAll(RegExp(r'//.*'), '');
+    expect(code.contains('match /{col}/'), isFalse);
+    expect(code.contains('{path=**}'), isFalse);
   });
 }

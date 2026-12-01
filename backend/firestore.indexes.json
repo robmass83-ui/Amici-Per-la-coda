@@ -75,5 +75,15 @@
       ]
     }
   ],
-  "fieldOverrides": []
+  "fieldOverrides": [
+    { "collectionGroup": "photos", "fieldPath": "thumb", "ttl": false, "indexes": [] },
+    { "collectionGroup": "photos", "fieldPath": "thumbB64", "ttl": false, "indexes": [] },
+    { "collectionGroup": "full", "fieldPath": "dati", "ttl": false, "indexes": [] },
+    { "collectionGroup": "full", "fieldPath": "b64", "ttl": false, "indexes": [] },
+    { "collectionGroup": "chunks", "fieldPath": "b64", "ttl": false, "indexes": [] },
+    { "collectionGroup": "documents", "fieldPath": "contenutoB64", "ttl": false, "indexes": [] },
+    { "collectionGroup": "documents", "fieldPath": "pdfB64", "ttl": false, "indexes": [] },
+    { "collectionGroup": "templates", "fieldPath": "pdfB64", "ttl": false, "indexes": [] },
+    { "collectionGroup": "settings", "fieldPath": "logoB64", "ttl": false, "indexes": [] }
+  ]
 }

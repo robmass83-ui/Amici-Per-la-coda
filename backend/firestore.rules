@@ -1,6 +1,13 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
+    // Inventario (lib/ della 1.0.5 = commit 696bb00 e del ramo 1.0.6):
+    //   volunteers, authTokens (solo 1.0.5, ora chiusa), notes, settings,
+    //   templates, dogDrafts, searchRecents, photos (+ full/data),
+    //   anniContabili, contabilita (+ g/{gen}/chunks), dogs, health, weights,
+    //   sponsorships, expenses, adopters, vendors, adoptions, appointments,
+    //   boxes, documents (+ chunks). Gli script backend/ e tool/import usano
+    //   l'Admin SDK e non passano dalle regole.
     function attivo() {
       return request.auth != null &&
         exists(/databases/$(db)/documents/volunteers/$(request.auth.uid)) &&
@@ -10,32 +17,36 @@ service cloud.firestore {
       return get(/databases/$(db)/documents/volunteers/$(request.auth.uid)).data.ruolo;
     }
     function puoScrivere() { return attivo() && ruolo() in ['presidente','referente']; }
-    // Chi è loggato può sbloccare la propria password senza toccare anagrafe/ruolo.
-    function stessoProfilo() {
-      return request.resource.data.nome == resource.data.nome
-        && request.resource.data.cognome == resource.data.cognome
-        && request.resource.data.email == resource.data.email
-        && request.resource.data.ruolo == resource.data.ruolo
-        && request.resource.data.attivo == resource.data.attivo
-        && request.resource.data.createdBy == resource.data.createdBy
-        && request.resource.data.updatedBy == resource.data.updatedBy;
+    // Chi è loggato tocca sul proprio profilo solo i tre campi di
+    // updateSelf() (1.0.5 e 1.0.6): niente anagrafe, ruolo, audit o campi nuovi.
+    function soloCampiPropri() {
+      return request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly(['mustChangePassword', 'ultimoAccesso', 'coloreAvatar']);
     }
 
     match /volunteers/{id} {
       allow read: if attivo() || request.auth.uid == id;
       allow create, delete: if attivo() && ruolo() == 'presidente';
       allow update: if (attivo() && ruolo() == 'presidente')
-        || (attivo() && request.auth.uid == id && stessoProfilo());
+        || (attivo() && request.auth.uid == id && soloCampiPropri());
     }
     match /authTokens/{id} {
       // Collezione dismessa: i token di accesso non si salvano più.
       allow read, write: if false;
     }
+    // 1.0.5 e 1.0.6 creano le note solo da add_note_sheet con
+    // autoreId = uid; la modifica (copyWith) conserva l'autoreId. Le note
+    // vecchie senza autoreId si rileggono come '' e si riscrivono così.
     match /notes/{id} {
       allow read: if attivo();
-      allow create: if attivo();
-      allow update, delete: if puoScrivere() || (
-        attivo() && resource.data.autoreId == request.auth.uid
+      allow create: if attivo()
+        && request.resource.data.autoreId == request.auth.uid;
+      allow update: if (puoScrivere() || (
+          attivo() && resource.data.get('autoreId', '') == request.auth.uid
+        ))
+        && request.resource.data.get('autoreId', '') == resource.data.get('autoreId', '');
+      allow delete: if puoScrivere() || (
+        attivo() && resource.data.get('autoreId', '') == request.auth.uid
       );
     }
     match /settings/{id}{ allow read: if attivo(); allow write: if attivo() && ruolo()=='presidente'; }
@@ -51,8 +62,8 @@ service cloud.firestore {
       allow read, write: if attivo() && request.auth.uid == uid;
     }
     // Limiti Blob: codec 12 KB / 450 KB; qui 25 KB / 600 KB di tetto server
-    // (margine JPEG fallback, sotto 1 MiB/doc). Il catch-all non deve
-    // scrivere `photos`, altrimenti bypassa questi size().
+    // (margine JPEG fallback, sotto 1 MiB/doc). Nessun'altra regola deve
+    // coprire `photos`, altrimenti bypassa questi size().
     match /photos/{photoId} {
       allow read: if attivo();
       allow create, update: if puoScrivere()
@@ -104,6 +115,8 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // I pezzi contabili passano solo da qui (niente più `{path=**}/chunks`
+    // che permetteva a presidente/referente di saltare la validazione).
     match /contabilita/{id} {
       allow read: if attivo();
       allow create: if attivo() && contabileOk();
@@ -119,11 +132,60 @@ service cloud.firestore {
         allow update, delete: if puoScrivere();
       }
     }
-    match /{col}/{id} {
-      allow read: if attivo() && col != 'authTokens';
-      allow write: if puoScrivere() &&
-        !(col in ['volunteers', 'settings', 'templates', 'dogDrafts', 'searchRecents', 'authTokens', 'photos', 'anniContabili', 'contabilita']);
+    // Collezioni operative (prima nel catch-all `{col}/{id}`), stessi
+    // permessi di allora: lettura a chi è attivo, scrittura a
+    // presidente/referente. Nessun vincolo sui campi: 1.0.5 e 1.0.6 scrivono
+    // forme diverse (es. Adoption.tipo, HealthRecord.spesaId, merge dei cani).
+    // Una collezione non elencata qui è negata a tutti.
+    match /dogs/{id} {
+      allow read: if attivo();
+      allow write: if puoScrivere();
     }
-    match /{path=**}/chunks/{doc} { allow read: if attivo(); allow write: if puoScrivere(); }
+    match /health/{id} {
+      allow read: if attivo();
+      allow write: if puoScrivere();
+    }
+    match /weights/{id} {
+      allow read: if attivo();
+      allow write: if puoScrivere();
+    }
+    match /sponsorships/{id} {
+      allow read: if attivo();
+      allow write: if puoScrivere();
+    }
+    match /expenses/{id} {
+      allow read: if attivo();
+      allow write: if puoScrivere();
+    }
+    match /adopters/{id} {
+      allow read: if attivo();
+      allow write: if puoScrivere();
+    }
+    match /vendors/{id} {
+      allow read: if attivo();
+      allow write: if puoScrivere();
+    }
+    match /adoptions/{id} {
+      allow read: if attivo();
+      allow write: if puoScrivere();
+    }
+    match /appointments/{id} {
+      allow read: if attivo();
+      allow write: if puoScrivere();
+    }
+    match /boxes/{id} {
+      allow read: if attivo();
+      allow write: if puoScrivere();
+    }
+    match /documents/{docId} {
+      allow read: if attivo();
+      allow write: if puoScrivere();
+      // I pezzi possono arrivare prima del padre (1.0.6: padre nell'ultimo
+      // batch), quindi la regola non guarda il documento padre.
+      match /chunks/{n} {
+        allow read: if attivo();
+        allow write: if puoScrivere();
+      }
+    }
   }
 }

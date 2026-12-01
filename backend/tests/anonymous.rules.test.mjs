@@ -14,7 +14,16 @@ test('le regole non usano mustChangePassword come barriera', () => {
   const withoutComments = rulesSource
     .replace(/\/\/.*$/gm, '')
     .replace(/\/\*[\s\S]*?\*\//g, '');
-  if (withoutComments.includes('mustChangePassword')) {
+  // Il nome può stare solo nell'elenco dei campi che il volontario aggiorna
+  // sul proprio profilo (affectedKeys().hasOnly([...])); leggerne il valore
+  // (`.mustChangePassword`, `['mustChangePassword']`, `get('mustChangePassword'`)
+  // lo trasformerebbe in una barriera.
+  const letture =
+    /\.mustChangePassword\b|\[\s*'mustChangePassword'\s*\]|get\(\s*'mustChangePassword'/;
+  const fuoriElenco = withoutComments
+    .replace(/hasOnly\(\[[^\]]*\]\)/g, '')
+    .includes('mustChangePassword');
+  if (letture.test(withoutComments) || fuoriElenco) {
     throw new Error(
       'mustChangePassword è comparso nelle regole. È un controllo di interfaccia, non una barriera. Fermarsi.',
     );
