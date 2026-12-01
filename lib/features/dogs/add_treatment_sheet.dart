@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/clock.dart';
 import '../../core/firestore_codec.dart';
 import '../../core/format_it.dart';
 import '../../data/data_providers.dart';
 import '../../data/models/enums.dart';
 import '../../data/models/expense.dart';
 import '../../data/models/health_record.dart';
+import '../../data/repositories/data_repositories.dart';
 import '../../ui/components.dart';
 import '../../ui/form_pickers.dart';
 import '../../ui/tokens.dart';
@@ -187,7 +189,7 @@ class _AddTreatmentSheetState extends ConsumerState<AddTreatmentSheet> {
     }
     final navigator = Navigator.of(context, rootNavigator: true);
     final userId = ref.read(authRepositoryProvider).currentUser?.uid ?? '';
-    final now = DateTime.now();
+    final now = ref.read(clockProvider)();
     setState(() {
       _saving = true;
       _formError = null;
@@ -198,33 +200,93 @@ class _AddTreatmentSheetState extends ConsumerState<AddTreatmentSheet> {
     });
     try {
       final existing = widget.existing;
+      final expenseRepo = ref.read(expenseRepositoryProvider);
+      final veterinario = _veterinario.text.trim();
+      Expense buildExpense(String id) {
+        return Expense(
+          id: id,
+          dogId: widget.dogId,
+          categoria: expenseCategoriaFromHealth(_tipo),
+          importo: costo!,
+          data: data,
+          descrizione: descrizione,
+          fornitore: veterinario,
+          audit: Audit(
+            createdAt: now,
+            createdBy: userId,
+            updatedAt: now,
+            updatedBy: userId,
+          ),
+        );
+      }
+
       if (existing != null) {
+        var spesaId = existing.spesaId;
+        var clearSpesaId = false;
+        if (expenseRepo != null) {
+          if (spesaId != null) {
+            if (costo == null) {
+              await expenseRepo.delete(spesaId);
+              spesaId = null;
+              clearSpesaId = true;
+            } else {
+              final linked = await _findExpense(expenseRepo, spesaId);
+              if (linked == null) {
+                spesaId = 'e_${now.microsecondsSinceEpoch}';
+                await expenseRepo.save(buildExpense(spesaId));
+              } else {
+                await expenseRepo.save(
+                  linked.copyWith(
+                    categoria: expenseCategoriaFromHealth(_tipo),
+                    importo: costo,
+                    data: data,
+                    descrizione: descrizione,
+                    fornitore: veterinario,
+                    audit: linked.audit.touched(userId, now),
+                  ),
+                );
+              }
+            }
+          } else if (existing.costo == null && costo != null) {
+            // Prima non c'era costo: ora nasce la spesa collegata. Con un
+            // costo già presente e nessun collegamento (trattamento di
+            // 1.0.5) non si crea nulla, per non duplicare la spesa.
+            spesaId = 'e_${now.microsecondsSinceEpoch}';
+            await expenseRepo.save(buildExpense(spesaId));
+          }
+        }
         await healthRepo.save(
           existing.copyWith(
             tipo: _tipo,
             data: data,
             descrizione: descrizione,
-            veterinario: _veterinario.text.trim(),
+            veterinario: veterinario,
             lotto: _lotto.text.trim(),
             prossimaScadenza: scadenza,
             clearProssimaScadenza: scadenza == null,
             costo: costo,
             clearCosto: costo == null,
+            spesaId: spesaId,
+            clearSpesaId: clearSpesaId,
             audit: existing.audit.touched(userId, now),
           ),
         );
       } else {
         final id = 'h_${now.microsecondsSinceEpoch}';
+        final spesaId = costo != null && expenseRepo != null
+            ? 'e_${now.microsecondsSinceEpoch}'
+            : null;
         final record = HealthRecord(
           id: id,
           dogId: widget.dogId,
           tipo: _tipo,
           data: data,
           descrizione: descrizione,
-          veterinario: _veterinario.text.trim(),
+          veterinario: veterinario,
           lotto: _lotto.text.trim(),
           prossimaScadenza: scadenza,
           costo: costo,
+          spesaId: spesaId,
           audit: Audit(
             createdAt: now,
             createdBy: userId,
@@ -233,27 +295,8 @@ class _AddTreatmentSheetState extends ConsumerState<AddTreatmentSheet> {
           ),
         );
         await healthRepo.save(record);
-        if (costo != null) {
-          final expenseRepo = ref.read(expenseRepositoryProvider);
-          if (expenseRepo != null) {
-            await expenseRepo.save(
-              Expense(
-                id: 'e_${now.microsecondsSinceEpoch}',
-                dogId: widget.dogId,
-                categoria: expenseCategoriaFromHealth(_tipo),
-                importo: costo,
-                data: data,
-                descrizione: descrizione,
-                fornitore: _veterinario.text.trim(),
-                audit: Audit(
-                  createdAt: now,
-                  createdBy: userId,
-                  updatedAt: now,
-                  updatedBy: userId,
-                ),
-              ),
-            );
-          }
+        if (spesaId != null && expenseRepo != null) {
+          await expenseRepo.save(buildExpense(spesaId));
         }
       }
       if (!mounted) {
@@ -269,6 +312,16 @@ class _AddTreatmentSheetState extends ConsumerState<AddTreatmentSheet> {
         setState(() => _saving = false);
       }
     }
+  }
+
+  Future<Expense?> _findExpense(ExpenseRepository repo, String id) async {
+    final items = await repo.watchByDog(widget.dogId).first;
+    for (final item in items) {
+      if (item.id == id) {
+        return item;
+      }
+    }
+    return null;
   }
 
   Future<void> _delete() async {
@@ -287,6 +340,11 @@ class _AddTreatmentSheetState extends ConsumerState<AddTreatmentSheet> {
     if (!ok) {
       return;
     }
+    final spesaId = existing.spesaId;
+    final expenseRepo = ref.read(expenseRepositoryProvider);
+    if (spesaId != null && expenseRepo != null) {
+      await expenseRepo.delete(spesaId);
+    }
     await health?.delete(existing.id);
     await touchDogAudit(dogs: dogs, dogId: existing.dogId, uid: uid);
     if (!mounted) {
@@ -299,7 +357,10 @@ class _AddTreatmentSheetState extends ConsumerState<AddTreatmentSheet> {
   Widget build(BuildContext context) {
     final health = ref
         .watch(healthByDogProvider(widget.dogId))
-        .maybeWhen(data: (items) => items, orElse: () => const <HealthRecord>[]);
+        .maybeWhen(
+          data: (items) => items,
+          orElse: () => const <HealthRecord>[],
+        );
     final expenses = ref
         .watch(expensesByDogProvider(widget.dogId))
         .maybeWhen(data: (items) => items, orElse: () => const <Expense>[]);
@@ -352,9 +413,7 @@ class _AddTreatmentSheetState extends ConsumerState<AddTreatmentSheet> {
               controller: _data,
               readOnly: false,
               errorText: _dataError,
-              suffix: dateFieldSuffix(
-                onTap: () => pickAppDate(context, _data),
-              ),
+              suffix: dateFieldSuffix(onTap: () => pickAppDate(context, _data)),
               onTap: () => pickAppDate(context, _data),
             ),
             right: AppFormField(

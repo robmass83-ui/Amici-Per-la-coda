@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { applicationDefault, initializeApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { assertProductionWriteAllowed } from './production_write_guard.mjs';
+import { runExportOrThrow } from './pre_replace_export.mjs';
 
 assertProductionWriteAllowed('replace_dogs_from_csv.mjs');
 
@@ -299,6 +300,11 @@ async function main() {
   try {
     const incoming = dogsFromCsv(new Date());
     console.log(`[${nowIso()}] CSV: ${incoming.length} cani da ${csvPath}`);
+
+    // Backup prima di qualsiasi cancellazione: se l'export fallisce si esce.
+    runExportOrThrow({
+      scriptPath: join(scriptDir, 'export_firestore_json.mjs'),
+    });
 
     const before = await db.collection('dogs').get();
     console.log(`[${nowIso()}] Firestore cani attuali: ${before.size}`);

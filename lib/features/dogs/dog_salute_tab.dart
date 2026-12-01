@@ -69,7 +69,10 @@ class DogSaluteTab extends ConsumerWidget {
     final now = ref.watch(dogListNowProvider);
     final health = ref
         .watch(healthByDogProvider(dog.id))
-        .maybeWhen(data: (items) => items, orElse: () => const <HealthRecord>[]);
+        .maybeWhen(
+          data: (items) => items,
+          orElse: () => const <HealthRecord>[],
+        );
     final weights = ref
         .watch(weightsByDogProvider(dog.id))
         .maybeWhen(data: (items) => items, orElse: () => const <Weight>[]);
@@ -320,37 +323,37 @@ class _ScadenzaRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Row(
-      children: [
-        IconBadge(AppIcons.perTrattamento(record.tipo.wire)),
-        const SizedBox(width: AppDim.gapS),
-        Expanded(
-          child: Text(
-            label,
+        children: [
+          IconBadge(AppIcons.perTrattamento(record.tipo.wire)),
+          const SizedBox(width: AppDim.gapS),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontFamily: 'Roboto',
+                fontSize: AppText.value,
+                fontWeight: FontWeight.w600,
+                color: AppColor.ink,
+                height: AppDim.lineH,
+              ),
+            ),
+          ),
+          const SizedBox(width: AppDim.gapS),
+          Text(
+            etichettaScadenza(scadenza, now),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Roboto',
-              fontSize: AppText.value,
-              fontWeight: FontWeight.w600,
-              color: AppColor.ink,
+              fontSize: AppText.caption,
+              fontWeight: FontWeight.w700,
+              color: color,
               height: AppDim.lineH,
             ),
           ),
-        ),
-        const SizedBox(width: AppDim.gapS),
-        Text(
-          etichettaScadenza(scadenza, now),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontFamily: 'Roboto',
-            fontSize: AppText.caption,
-            fontWeight: FontWeight.w700,
-            color: color,
-            height: AppDim.lineH,
-          ),
-        ),
-      ],
+        ],
       ),
     );
   }
@@ -378,6 +381,7 @@ Future<void> _deleteTreatment(
   final tipo = healthTipoLabel(record.tipo).toLowerCase();
   final health = ref.read(healthRepositoryProvider);
   final dogs = ref.read(dogRepositoryProvider);
+  final expenses = ref.read(expenseRepositoryProvider);
   final uid = ref.read(authRepositoryProvider).currentUser?.uid ?? '';
   final ok = await confirmDeleteNamed(
     context,
@@ -385,6 +389,11 @@ Future<void> _deleteTreatment(
   );
   if (!ok) {
     return;
+  }
+  // Se la cura ha una spesa collegata, sparisce con lei.
+  final spesaId = record.spesaId;
+  if (spesaId != null) {
+    await expenses?.delete(spesaId);
   }
   await health?.delete(record.id);
   await touchDogAudit(dogs: dogs, dogId: record.dogId, uid: uid);
@@ -426,11 +435,7 @@ class _LibrettoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onLongPress: canWrite
-          ? () => openRecordActions(
-              context,
-              onEdit: onEdit,
-              onDelete: onDelete,
-            )
+          ? () => openRecordActions(context, onEdit: onEdit, onDelete: onDelete)
           : null,
       child: Padding(
         padding: const EdgeInsets.only(bottom: AppDim.gapM),
@@ -497,11 +502,7 @@ class _PesataRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onLongPress: canWrite
-          ? () => openRecordActions(
-              context,
-              onEdit: onEdit,
-              onDelete: onDelete,
-            )
+          ? () => openRecordActions(context, onEdit: onEdit, onDelete: onDelete)
           : null,
       child: Row(
         children: [

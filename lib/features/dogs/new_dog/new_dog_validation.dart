@@ -20,9 +20,12 @@ String? validateMicrochip(String raw) {
   return null;
 }
 
-String? validateDataIngresso(DateTime? data) {
+String? validateDataIngresso(DateTime? data, {DateTime? now}) {
   if (data == null) {
     return 'Inserisci la data di ingresso.';
+  }
+  if (now != null && isFutureDate(data, now)) {
+    return dataNelFuturoError;
   }
   return null;
 }
@@ -38,12 +41,16 @@ String? extractMicrochipDigits(String raw) {
   return null;
 }
 
-String? validateOptionalItalianDate(String raw) {
+String? validateOptionalItalianDate(String raw, {DateTime? now}) {
   if (raw.trim().isEmpty) {
     return null;
   }
-  if (parseItalianDate(raw) == null) {
+  final parsed = parseItalianDate(raw);
+  if (parsed == null) {
     return 'Data non valida (gg/mm/aaaa).';
+  }
+  if (now != null && isFutureDate(parsed, now)) {
+    return dataNelFuturoError;
   }
   return null;
 }

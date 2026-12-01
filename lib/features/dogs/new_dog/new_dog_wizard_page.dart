@@ -188,11 +188,15 @@ class _NewDogWizardPageState extends ConsumerState<NewDogWizardPage> {
     final draft = _fromControllers();
     final nomeErr = validateNomeCane(_nome.text);
     final chipErr = validateMicrochip(_microchip.text);
-    String? dateErr = validateDataIngresso(draft.dataIngresso);
+    final now = ref.read(clockProvider)();
+    String? dateErr = validateDataIngresso(draft.dataIngresso, now: now);
     if (_dataIngresso.text.trim().isNotEmpty && draft.dataIngresso == null) {
       dateErr = 'Data non valida (gg/mm/aaaa).';
     }
-    final nascitaErr = validateOptionalItalianDate(_dataNascita.text);
+    final nascitaErr = validateOptionalItalianDate(
+      _dataNascita.text,
+      now: now,
+    );
     setState(() {
       _draft = draft;
       _nomeError = nomeErr;

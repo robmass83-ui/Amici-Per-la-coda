@@ -170,6 +170,76 @@ void main() {
     },
   );
 
+  testWidgets(
+    'due tocchi rapidi su Esci avviano una sola uscita e mostrano il progresso',
+    (tester) async {
+      final auth = await _signedIn();
+      final notifications = RecordingLocalNotifications();
+      var flushCalls = 0;
+      final gate = Completer<void>();
+      await pumpApp(
+        tester,
+        auth: auth,
+        size: const Size(360, 900),
+        notifications: notifications,
+        extraOverrides: [
+          pendingWritesFlushProvider.overrideWith(
+            (ref) => () {
+              flushCalls++;
+              return gate.future;
+            },
+          ),
+          firestoreSessionResetProvider.overrideWith((ref) => null),
+        ],
+      );
+      final before = notifications.cancelCount;
+
+      await _tapEsci(tester);
+      await tester.pump();
+      tester.widget<OptionRow>(find.byKey(AltroPage.esciKey)).onTap();
+      await tester.pump();
+
+      expect(flushCalls, 1);
+      expect(find.text('Uscita in corso…'), findsOneWidget);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Uscita in corso…'), findsNothing);
+      expect(find.byType(LoginPage), findsOneWidget);
+      expect(notifications.cancelCount, before + 1);
+      expect(flushCalls, 1);
+    },
+  );
+
+  testWidgets(
+    'il progresso si chiude prima del dialogo modifiche non inviate',
+    (tester) async {
+      final auth = await _signedIn();
+      await pumpApp(
+        tester,
+        auth: auth,
+        size: const Size(360, 900),
+        extraOverrides: [
+          pendingWritesFlushProvider.overrideWith(
+            (ref) =>
+                () => Completer<void>().future,
+          ),
+          firestoreSessionResetProvider.overrideWith((ref) => null),
+        ],
+      );
+
+      await _tapEsci(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Uscita in corso…'), findsOneWidget);
+      await tester.pump(logoutPendingWritesTimeout);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Uscita in corso…'), findsNothing);
+      expect(find.text(pendingWritesLogoutMessage), findsOneWidget);
+    },
+  );
+
   testWidgets('login riuscito anche se recordLogin lancia FirebaseException', (
     tester,
   ) async {

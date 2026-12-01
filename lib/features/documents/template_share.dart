@@ -22,7 +22,9 @@ List<DocumentTemplate> templatesSorted(List<DocumentTemplate> items) {
 }
 
 List<DocumentTemplate> templatesInHome(List<DocumentTemplate> items) {
-  return templatesSorted(items.where((item) => item.visibilita.inHome).toList());
+  return templatesSorted(
+    items.where((item) => item.visibilita.inHome).toList(),
+  );
 }
 
 List<DocumentTemplate> templatesInScheda(List<DocumentTemplate> items) {
@@ -44,6 +46,11 @@ Future<void> shareDocumentTemplate({
   }
   final bytes = base64Decode(template.pdfB64);
   final share = ref.read(fileShareProvider);
+  // Dopo la condivisione il widget può essere già smontato: i provider si
+  // leggono prima.
+  final repo = adoption == null ? null : ref.read(adoptionRepositoryProvider);
+  final uid = ref.read(authRepositoryProvider).currentUser?.uid ?? '';
+  final clock = ref.read(clockProvider);
   final text = moduloShareText(
     templateId: template.id,
     templateNome: template.nome,
@@ -57,9 +64,7 @@ Future<void> shareDocumentTemplate({
     text: text,
   );
   if (adoption != null) {
-    final repo = ref.read(adoptionRepositoryProvider);
-    final uid = ref.read(authRepositoryProvider).currentUser?.uid ?? '';
-    final now = ref.read(clockProvider)();
+    final now = clock();
     if (repo != null) {
       await repo.save(
         recordModuloInviato(

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -247,10 +248,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 message: 'Account disattivato',
               ),
       ),
-      GoRoute(
-        path: AppRoutes.debugUi,
-        builder: (context, state) => const DebugUiPage(),
-      ),
+      if (kDebugMode)
+        GoRoute(
+          path: AppRoutes.debugUi,
+          builder: (context, state) => const DebugUiPage(),
+        ),
       GoRoute(
         path: AppRoutes.nuovo,
         builder: (context, state) => const NewDogWizardPage(),
@@ -463,6 +465,12 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: ':anno',
+                    redirect: (context, state) {
+                      final anno = int.tryParse(
+                        state.pathParameters['anno'] ?? '',
+                      );
+                      return anno == null ? AppRoutes.contabilita : null;
+                    },
                     builder: (context, state) {
                       final anno = int.tryParse(
                         state.pathParameters['anno'] ?? '',
@@ -475,10 +483,20 @@ final routerProvider = Provider<GoRouter>((ref) {
                     routes: [
                       GoRoute(
                         path: ':id',
-                        builder: (context, state) => DocumentoContabilePage(
-                          anno: int.parse(state.pathParameters['anno']!),
-                          id: state.pathParameters['id']!,
-                        ),
+                        builder: (context, state) {
+                          final anno = int.tryParse(
+                            state.pathParameters['anno'] ?? '',
+                          );
+                          if (anno == null) {
+                            return const Center(
+                              child: Text('Anno non valido.'),
+                            );
+                          }
+                          return DocumentoContabilePage(
+                            anno: anno,
+                            id: state.pathParameters['id']!,
+                          );
+                        },
                       ),
                     ],
                   ),

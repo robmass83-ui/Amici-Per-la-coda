@@ -25,9 +25,18 @@ const anagrafeCsvHeaders = [
 /// contro l'iniezione di formule.
 String csvEscape(String value) => csvField(value);
 
-/// Il microchip è sempre testo: l'apice impedisce a Excel di trasformarlo in
-/// numero (notazione scientifica) o in formula.
-String _csvMicrochip(String chip) => chip.isEmpty ? '' : csvField("'$chip");
+/// Il microchip è sempre testo. Se è fatto di sole cifre si scrive `="cifre"`:
+/// Excel lo mostra come testo (niente notazione scientifica, niente apice
+/// visibile). Altrimenti vale la neutralizzazione di [csvField].
+String _csvMicrochip(String chip) {
+  if (chip.isEmpty) {
+    return '';
+  }
+  if (RegExp(r'^\d+$').hasMatch(chip)) {
+    return '="$chip"';
+  }
+  return csvField("'$chip");
+}
 
 String anagrafeCsvDi(List<Dog> dogs, {List<Volunteer> volunteers = const []}) {
   final rows = List<Dog>.of(dogs)

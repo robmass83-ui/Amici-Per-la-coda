@@ -82,10 +82,9 @@ Dog testDog({
     pubblicato: pubblicato,
     dataPubblicazione: dataPubblicazione,
     archiviato: archiviato,
-    storicoStati: storicoStati ??
-        [
-          StatoVoce(stato: stato, dal: at, note: '', autoreId: 'test'),
-        ],
+    storicoStati:
+        storicoStati ??
+        [StatoVoce(stato: stato, dal: at, note: '', autoreId: 'test')],
     audit: audit ?? Audit.seed(at, by: 'test'),
   );
 }
@@ -104,16 +103,14 @@ List<Dog> testListDogs() {
       adottabile: true,
       sterilizzato: true,
       slogan: 'Dolce, forte, speciale.',
-      descrizione:
-          'Fenice è una cagnolina meravigliosa, dolce, socievole e piena di vita.',
+      descrizione: 'Fenice è una cagnolina meravigliosa, dolce, socievole e piena di vita.',
       pesoKg: 22,
       carattere: const ['Dolce', 'Socievole', 'Equilibrata'],
       conPersone: ConPersone.moltoSocievole,
       conCani: ConCani.si,
       conGatti: ConGatti.si,
       conBambini: ConBambini.si,
-      noteCarattere:
-          'Adatta a famiglia, ama le coccole e il contatto umano.',
+      noteCarattere: 'Adatta a famiglia, ama le coccole e il contatto umano.',
     ),
     testDog(
       id: 'brando',
@@ -241,10 +238,7 @@ Sponsorship testSponsorship({
   );
 }
 
-Richiedente testRichiedente({
-  String nome = 'Luca',
-  String cognome = 'Verdi',
-}) {
+Richiedente testRichiedente({String nome = 'Luca', String cognome = 'Verdi'}) {
   return Richiedente(
     nome: nome,
     cognome: cognome,
@@ -296,14 +290,7 @@ Adoption testAdoption({
     stato: stato,
     storicoStati:
         storicoStati ??
-        [
-          AdoptionStatoVoce(
-            stato: stato,
-            data: at,
-            note: '',
-            autoreId: 'test',
-          ),
-        ],
+        [AdoptionStatoVoce(stato: stato, data: at, note: '', autoreId: 'test')],
     preaffidoDal: preaffidoDal,
     preaffidoAl: preaffidoAl,
     referenteId: referenteId,
@@ -348,6 +335,8 @@ HealthRecord testHealth({
   DateTime? prossimaScadenza,
   String descrizione = 'Richiamo',
   String veterinario = 'Dr. Test',
+  double? costo,
+  String? spesaId,
 }) {
   final at = data ?? DateTime.utc(2025, 9, 1);
   return HealthRecord(
@@ -359,8 +348,9 @@ HealthRecord testHealth({
     veterinario: veterinario,
     lotto: '',
     prossimaScadenza: prossimaScadenza,
-    costo: null,
+    costo: costo,
     audit: Audit.seed(at, by: 'test'),
+    spesaId: spesaId,
   );
 }
 
@@ -407,4 +397,3 @@ ShelterBox testBox({
     audit: Audit.seed(DateTime.utc(2024, 6, 25), by: 'test'),
   );
 }
-

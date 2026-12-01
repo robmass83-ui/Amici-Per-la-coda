@@ -26,9 +26,10 @@ String formatEuro(double value) {
 }
 
 String formatItalianLongDate(DateTime date) {
-  return DateFormat('EEEE d MMMM', 'it_IT').format(
-    DateTime(date.year, date.month, date.day),
-  );
+  return DateFormat(
+    'EEEE d MMMM',
+    'it_IT',
+  ).format(DateTime(date.year, date.month, date.day));
 }
 
 String formatItalianTime(DateTime date) {
@@ -45,9 +46,10 @@ String formatItalianDayMonth(DateTime date) {
 }
 
 String formatItalianMonthYear(DateTime date) {
-  final raw = DateFormat('MMMM yyyy', 'it_IT').format(
-    DateTime(date.year, date.month),
-  );
+  final raw = DateFormat(
+    'MMMM yyyy',
+    'it_IT',
+  ).format(DateTime(date.year, date.month));
   if (raw.isEmpty) {
     return raw;
   }
@@ -55,9 +57,10 @@ String formatItalianMonthYear(DateTime date) {
 }
 
 String formatItalianWeekdayDay(DateTime date) {
-  return DateFormat('EEEE d', 'it_IT').format(
-    DateTime(date.year, date.month, date.day),
-  );
+  return DateFormat(
+    'EEEE d',
+    'it_IT',
+  ).format(DateTime(date.year, date.month, date.day));
 }
 
 DateTime? parseItalianDate(String raw) {
@@ -68,7 +71,10 @@ DateTime? parseItalianDate(String raw) {
   final day = int.tryParse(parts[0]);
   final month = int.tryParse(parts[1]);
   final year = int.tryParse(parts[2]);
-  if (day == null || month == null || year == null || year < 100) {
+  if (day == null ||
+      month == null ||
+      year == null ||
+      parts[2].trim().length != 4) {
     return null;
   }
   final parsed = DateTime(year, month, day);
@@ -76,6 +82,15 @@ DateTime? parseItalianDate(String raw) {
     return null;
   }
   return parsed;
+}
+
+const dataNelFuturoError = 'La data non può essere nel futuro.';
+
+/// `true` se [date] cade dopo il giorno di [now] (oggi è ammesso).
+bool isFutureDate(DateTime date, DateTime now) {
+  final today = DateTime(now.year, now.month, now.day);
+  final day = DateTime(date.year, date.month, date.day);
+  return day.isAfter(today);
 }
 
 String formatFileSize(int bytes) {
@@ -116,5 +131,9 @@ double? parseItalianDecimal(String raw) {
   if (cleaned.isEmpty) {
     return null;
   }
-  return double.tryParse(cleaned);
+  final value = double.tryParse(cleaned);
+  if (value == null || value.isNaN || value.isInfinite || value < 0) {
+    return null;
+  }
+  return value;
 }

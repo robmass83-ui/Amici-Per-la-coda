@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/firestore_codec.dart';
+import '../../core/clock.dart';
 import '../../core/format_it.dart';
 import '../../data/data_providers.dart';
 import '../../data/models/weight.dart';
@@ -100,6 +101,10 @@ class _AddWeightSheetState extends ConsumerState<AddWeightSheet> {
     final data = parseItalianDate(_data.text);
     if (data == null) {
       setState(() => _dataError = 'Data non valida (gg/mm/aaaa).');
+      return;
+    }
+    if (isFutureDate(data, ref.read(clockProvider)())) {
+      setState(() => _dataError = dataNelFuturoError);
       return;
     }
     final weightRepo = ref.read(weightRepositoryProvider);

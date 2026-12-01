@@ -13,6 +13,7 @@ class HealthRecord {
     required this.prossimaScadenza,
     required this.costo,
     required this.audit,
+    this.spesaId,
   });
 
   final String id;
@@ -26,6 +27,10 @@ class HealthRecord {
   final double? costo;
   final Audit audit;
 
+  /// Spesa creata insieme al costo del trattamento. Campo opzionale: i
+  /// trattamenti di 1.0.5 non lo hanno e restano senza collegamento.
+  final String? spesaId;
+
   factory HealthRecord.fromMap(String id, Map<String, dynamic> map) {
     return HealthRecord(
       id: id,
@@ -38,6 +43,7 @@ class HealthRecord {
       prossimaScadenza: dateTimeFrom(map['prossimaScadenza']),
       costo: numberFrom(map['costo']),
       audit: Audit.fromMap(map),
+      spesaId: map['spesaId'] as String?,
     );
   }
 
@@ -51,6 +57,7 @@ class HealthRecord {
       'lotto': lotto,
       'prossimaScadenza': dateTimeTo(prossimaScadenza),
       'costo': costo,
+      if (spesaId != null) 'spesaId': spesaId,
       ...audit.toMap(),
     };
   }
@@ -66,6 +73,8 @@ class HealthRecord {
     double? costo,
     bool clearCosto = false,
     Audit? audit,
+    String? spesaId,
+    bool clearSpesaId = false,
   }) {
     return HealthRecord(
       id: id,
@@ -80,6 +89,7 @@ class HealthRecord {
           : (prossimaScadenza ?? this.prossimaScadenza),
       costo: clearCosto ? null : (costo ?? this.costo),
       audit: audit ?? this.audit,
+      spesaId: clearSpesaId ? null : (spesaId ?? this.spesaId),
     );
   }
 }

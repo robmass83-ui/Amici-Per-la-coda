@@ -154,6 +154,10 @@ class _ChangeStatusPageState extends ConsumerState<ChangeStatusPage> {
       setState(() => _dataError = 'Inserisci una data nel formato gg/mm/aaaa.');
       return;
     }
+    if (isFutureDate(dal, ref.read(clockProvider)())) {
+      setState(() => _dataError = dataNelFuturoError);
+      return;
+    }
     setState(() => _dataError = null);
     if (selected == DogStato.trasferito && _struttura.text.trim().isEmpty) {
       setState(

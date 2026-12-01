@@ -56,12 +56,17 @@ const contabileOk = {
   updatedBy: 'vol-marco',
 };
 
+const [emulatorHost, emulatorPortRaw] = (
+  process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080'
+).split(':');
+const emulatorPort = Number(emulatorPortRaw);
+
 let testEnv;
 
 before(async () => {
   testEnv = await initializeTestEnvironment({
     projectId: 'demo-amici-contabilita',
-    firestore: { rules, host: '127.0.0.1', port: 8080 },
+    firestore: { rules, host: emulatorHost, port: emulatorPort },
   });
   await testEnv.clearFirestore();
   await testEnv.withSecurityRulesDisabled(async (context) => {

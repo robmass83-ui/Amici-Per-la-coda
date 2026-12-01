@@ -1,10 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/data_providers.dart';
+import '../../ui/tokens.dart';
 import '../dogs/record_actions.dart';
 import '../notifications/app_runtime_listener.dart';
 import 'auth_providers.dart';
@@ -54,13 +55,83 @@ final firestoreSessionResetProvider = Provider<Future<void> Function()?>((ref) {
 ///    Con «Esci comunque» la cache resta: dentro ci sono le scritture non
 ///    inviate, che partono al prossimo accesso.
 Future<bool> performLogout(WidgetRef ref, BuildContext context) async {
+  if (_logoutInProgress) {
+    return false;
+  }
+  _logoutInProgress = true;
+  try {
+    return await _performLogout(ref, context);
+  } finally {
+    _logoutInProgress = false;
+  }
+}
+
+/// Un secondo tocco su «Esci» mentre l'uscita è in corso non fa nulla.
+var _logoutInProgress = false;
+
+Route<void> _showLogoutProgress(BuildContext context) {
+  final route = DialogRoute<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (ctx) {
+      return PopScope(
+        canPop: false,
+        child: Center(
+          child: Material(
+            color: AppColor.card,
+            borderRadius: BorderRadius.circular(AppDim.dialogRad),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: AppDim.gapXl,
+                vertical: AppDim.gapL,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: AppDim.dialogSpinner,
+                    height: AppDim.dialogSpinner,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColor.green,
+                    ),
+                  ),
+                  SizedBox(height: AppDim.gapM),
+                  Text(
+                    'Uscita in corso…',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Roboto',
+                      fontSize: AppText.body,
+                      color: AppColor.ink,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+  Navigator.of(context, rootNavigator: true).push(route);
+  return route;
+}
+
+Future<bool> _performLogout(WidgetRef ref, BuildContext context) async {
   final flush = ref.read(pendingWritesFlushProvider);
   var flushed = true;
   if (flush != null) {
+    final progress = _showLogoutProgress(context);
     try {
       await flush().timeout(logoutPendingWritesTimeout);
     } catch (_) {
       flushed = false;
+    } finally {
+      if (progress.isActive) {
+        progress.navigator?.removeRoute(progress);
+      }
     }
   }
   if (!context.mounted) {

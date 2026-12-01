@@ -42,4 +42,20 @@ void main() {
       'Data non valida (gg/mm/aaaa).',
     );
   });
+
+  test('nascita e ingresso nel futuro rifiutati, oggi ammesso', () {
+    final now = DateTime(2026, 9, 8, 10);
+    expect(
+      validateOptionalItalianDate('09/09/2026', now: now),
+      'La data non può essere nel futuro.',
+    );
+    expect(validateOptionalItalianDate('08/09/2026', now: now), isNull);
+    expect(
+      validateDataIngresso(DateTime(2026, 9, 9), now: now),
+      'La data non può essere nel futuro.',
+    );
+    expect(validateDataIngresso(DateTime(2026, 9, 8), now: now), isNull);
+    // Senza «now» il controllo non si applica (date opzionali di altro tipo).
+    expect(validateOptionalItalianDate('09/09/2099'), isNull);
+  });
 }

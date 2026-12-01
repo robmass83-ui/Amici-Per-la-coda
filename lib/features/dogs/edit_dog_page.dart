@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/clock.dart';
 import '../../core/format_it.dart';
 import '../../data/data_providers.dart';
 import '../../data/models/dog.dart';
@@ -186,7 +187,10 @@ class _EditDogPageState extends ConsumerState<EditDogPage> {
   Future<void> _load() async {
     final dogs = ref.read(dogRepositoryProvider);
     final dog = await dogs?.getById(widget.dogId);
-    if (!mounted || dog == null) {
+    if (!mounted) {
+      return;
+    }
+    if (dog == null) {
       setState(() => _loaded = true);
       return;
     }
@@ -345,11 +349,15 @@ class _EditDogPageState extends ConsumerState<EditDogPage> {
     final nomeErr = validateNomeCane(_nome.text);
     final chipErr = validateMicrochip(_microchip.text);
     final ingresso = parseItalianDate(_dataIngresso.text);
-    String? dateErr = validateDataIngresso(ingresso);
+    final now = ref.read(clockProvider)();
+    String? dateErr = validateDataIngresso(ingresso, now: now);
     if (_dataIngresso.text.trim().isNotEmpty && ingresso == null) {
       dateErr = 'Data non valida (gg/mm/aaaa).';
     }
-    final nascitaErr = validateOptionalItalianDate(_dataNascita.text);
+    final nascitaErr = validateOptionalItalianDate(
+      _dataNascita.text,
+      now: now,
+    );
     final chipDateErr = validateOptionalItalianDate(_dataApplicazioneChip.text);
     final anagrafeErr = validateOptionalItalianDate(_dataIscrizioneAnagrafe.text);
     final sterErr = validateOptionalItalianDate(_dataSterilizzazione.text);

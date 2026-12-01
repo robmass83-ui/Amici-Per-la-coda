@@ -182,6 +182,18 @@ class _DogDetailPageState extends ConsumerState<DogDetailPage>
       id: newEntityId('dup', now),
       nome: 'Copia di ${dogDisplayName(dog.nome)}',
       microchip: '',
+      box: '',
+      stato: DogStato.inRifugio,
+      statoDal: dog.dataIngresso,
+      storicoStati: [
+        StatoVoce(
+          stato: DogStato.inRifugio,
+          dal: dog.dataIngresso,
+          note: 'Ingresso in rifugio',
+          autoreId: uid,
+        ),
+      ],
+      clearPesoKg: true,
       archiviato: false,
       pubblicato: false,
       clearFotoCopertinaId: true,

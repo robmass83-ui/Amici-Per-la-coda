@@ -107,6 +107,12 @@ void main() {
     expect(stats.giorniMediInRifugio, (days / 3).round());
   });
 
+  test('microchip non numerico resta neutralizzato con apice', () {
+    final csv = anagrafeCsvDi([testDog(id: 'x', nome: 'X', microchip: '=1+1')]);
+    expect(csv, contains("'=1+1"));
+    expect(csv, isNot(contains('="')));
+  });
+
   test('il CSV ha una riga per cane e le intestazioni corrette', () {
     final dogs = [
       testDog(id: 'b', nome: 'Brio', microchip: '111'),
@@ -120,8 +126,8 @@ void main() {
     expect(lines.length, 4);
     expect(lines[1], contains('Ada, la seconda'));
     expect(lines[1].startsWith('Ada, la seconda;'), isTrue);
-    expect(lines[1], contains("'222"));
-    expect(lines[2], contains("'111"));
+    expect(lines[1], contains(';="222";'));
+    expect(lines[2], contains(';="111";'));
     expect(csv, contains('Brio'));
     expect(csv, contains('Ciro'));
     expect(csv, contains('Microchip'));

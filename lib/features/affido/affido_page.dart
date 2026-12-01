@@ -372,6 +372,12 @@ class _UploadSignedSheetState extends ConsumerState<UploadSignedSheet> {
   }
 
   Future<void> _proposeAdvance(Adoption adoption, Dog dog) async {
+    // Il foglio di caricamento è già chiuso e può essere smontato mentre si
+    // attende la risposta: tutto ciò che serve dopo si legge prima.
+    final adoptionRepo = ref.read(adoptionRepositoryProvider);
+    final dogRepo = ref.read(dogRepositoryProvider);
+    final uid = ref.read(authRepositoryProvider).currentUser?.uid ?? '';
+    final clock = ref.read(clockProvider);
     final go = await AppSheet.present<bool>(
       context: context,
       builder: (context) => AppSheet(
@@ -407,13 +413,10 @@ class _UploadSignedSheetState extends ConsumerState<UploadSignedSheet> {
     if (go != true) {
       return;
     }
-    final adoptionRepo = ref.read(adoptionRepositoryProvider);
-    final dogRepo = ref.read(dogRepositoryProvider);
     if (adoptionRepo == null || dogRepo == null) {
       return;
     }
-    final uid = ref.read(authRepositoryProvider).currentUser?.uid ?? '';
-    final now = ref.read(clockProvider)();
+    final now = clock();
     final result = advanceAdoption(
       adoption: adoption,
       dog: dog,

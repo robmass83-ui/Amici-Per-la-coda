@@ -111,7 +111,7 @@ Future<AdoptionProfile?> _preparaProfilo(
   bool resizePhotos = true,
   bool loadPhotos = true,
 }) async {
-  _showPrep(context);
+  final prepRoute = _showPrep(context);
   try {
     final now = ref.read(dogListNowProvider);
     final data = await loadExportHealthData(
@@ -163,8 +163,9 @@ Future<AdoptionProfile?> _preparaProfilo(
     }
     return null;
   } finally {
-    if (context.mounted) {
-      Navigator.of(context, rootNavigator: true).pop();
+    // Si chiude proprio il dialogo aperto qui, non la prima route in cima.
+    if (prepRoute.isActive) {
+      prepRoute.navigator?.removeRoute(prepRoute);
     }
   }
 }
@@ -196,8 +197,8 @@ Future<List<Uint8List>> _photoBytes(
   return out;
 }
 
-void _showPrep(BuildContext context) {
-  showDialog<void>(
+Route<void> _showPrep(BuildContext context) {
+  final route = DialogRoute<void>(
     context: context,
     barrierDismissible: false,
     builder: (ctx) {
@@ -239,4 +240,6 @@ void _showPrep(BuildContext context) {
       );
     },
   );
+  Navigator.of(context, rootNavigator: true).push(route);
+  return route;
 }
