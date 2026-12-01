@@ -8,6 +8,7 @@ import '../../ui/tokens.dart';
 import '../volunteers/volunteer_account_service.dart';
 import '../volunteers/volunteer_providers.dart';
 import 'auth_providers.dart';
+import 'logout.dart';
 
 // ── CONTRATTO DI LAYOUT · Scegli la tua password ───────────────────────────
 // SCHERMATA A SCHERMO INTERO  NESSUNA bottom nav  NESSUN FAB  nessun indietro
@@ -196,7 +197,6 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
   }
 
   Future<void> _esci() async {
-    await ref.read(authRepositoryProvider).signOut();
-    onSignedOut(ref);
+    await performLogout(ref, context);
   }
 }

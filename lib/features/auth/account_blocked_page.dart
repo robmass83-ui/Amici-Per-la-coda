@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ui/components.dart';
 import '../../ui/tokens.dart';
-import '../auth/auth_providers.dart';
+import 'logout.dart';
 
 // ── CONTRATTO DI LAYOUT · Account bloccato ─────────────────────────────────
 // Scaffold sfondo AppColor.bg  NESSUNA bottom nav  NESSUN FAB
@@ -14,16 +14,16 @@ import '../auth/auth_providers.dart';
 // ───────────────────────────────────────────────────────────────────────────
 
 class AccountBlockedPage extends ConsumerWidget {
-  const AccountBlockedPage({
-    super.key,
-    required this.message,
-    this.messageKey,
-  });
+  const AccountBlockedPage({super.key, required this.message, this.messageKey});
 
   final String message;
   final Key? messageKey;
 
   static const esciKey = Key('account-blocked-esci');
+  static const nonAbilitatoKey = Key('account-non-abilitato');
+  static const nonAbilitatoMessage =
+      'Account non abilitato. Chiedi a un responsabile di verificare '
+      'il tuo profilo volontario.';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -47,10 +47,7 @@ class AccountBlockedPage extends ConsumerWidget {
                   label: 'Esci',
                   variant: AppButtonVariant.ghost,
                   expand: false,
-                  onPressed: () async {
-                    await ref.read(authRepositoryProvider).signOut();
-                    onSignedOut(ref);
-                  },
+                  onPressed: () => performLogout(ref, context),
                 ),
               ],
             ),

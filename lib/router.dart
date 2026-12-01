@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -16,6 +17,7 @@ import 'features/adoptions/adoption_detail_page.dart';
 import 'features/adoptions/adoptions_page.dart';
 import 'features/adoptions/new_adoption_page.dart';
 import 'features/affido/affido_page.dart';
+import 'features/auth/account_blocked_page.dart';
 import 'features/auth/auth_providers.dart';
 import 'features/auth/change_password_page.dart';
 import 'features/auth/login_page.dart';
@@ -62,6 +64,7 @@ abstract final class AppRoutes {
   static const impostazioni = '/impostazioni';
   static const moduli = documenti;
   static const cambiaPassword = '/cambia-password';
+  static const accountBloccato = '/account-bloccato';
   static const box = '/box';
   static String boxPerCane(String dogId) =>
       Uri(path: box, queryParameters: {'dogId': dogId}).toString();
@@ -156,6 +159,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   final volunteerRepo = ref.read(volunteerRepositoryProvider);
   final refresh = _AuthVolunteersRefresh(
     auth: auth.watchUser(),
+    signedIn: () => auth.currentUser != null,
     volunteersOf: () => volunteerRepo?.watchAll(),
   );
   final history = ref.read(appNavigationHistoryProvider);
@@ -169,6 +173,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final onLogin = state.matchedLocation == AppRoutes.login;
       final onChangePassword =
           state.matchedLocation == AppRoutes.cambiaPassword;
+      final onBlocked = state.matchedLocation == AppRoutes.accountBloccato;
       if (!loggedIn && !onLogin) {
         return AppRoutes.login;
       }
@@ -176,6 +181,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         return onLogin ? null : AppRoutes.login;
       }
       final user = auth.currentUser!;
+      // Le regole negano la lettura dei volontari: account non abilitato.
+      if (refresh.volunteersDenied) {
+        return onBlocked ? null : AppRoutes.accountBloccato;
+      }
       if (!refresh.volunteersReady) {
         return null;
       }
@@ -191,6 +200,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         uid: user.uid,
         email: user.email,
       );
+      if (volunteer != null && !volunteer.attivo) {
+        return onBlocked ? null : AppRoutes.accountBloccato;
+      }
+      if (onBlocked) {
+        return AppRoutes.home;
+      }
       final passwordGate = byUid ?? volunteer;
       final skipMustChange = ref
           .read(sessionSecretsProvider)
@@ -219,6 +234,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.cambiaPassword,
         builder: (context, state) => const ChangePasswordPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.accountBloccato,
+        builder: (context, state) => refresh.volunteersDenied
+            ? const AccountBlockedPage(
+                messageKey: AccountBlockedPage.nonAbilitatoKey,
+                message: AccountBlockedPage.nonAbilitatoMessage,
+              )
+            : const AccountBlockedPage(
+                messageKey: HomePage.accountDeactivatedKey,
+                message: 'Account disattivato',
+              ),
       ),
       GoRoute(
         path: AppRoutes.debugUi,
@@ -489,6 +516,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 class _AuthVolunteersRefresh extends ChangeNotifier {
   _AuthVolunteersRefresh({
     required Stream<dynamic> auth,
+    required this.signedIn,
     required this.volunteersOf,
   }) {
     _subs.add(
@@ -500,10 +528,14 @@ class _AuthVolunteersRefresh extends ChangeNotifier {
     _listenVolunteers();
   }
 
+  final bool Function() signedIn;
   final Stream<List<Volunteer>>? Function() volunteersOf;
   StreamSubscription<List<Volunteer>>? _volSub;
   List<Volunteer> volunteers = const [];
   bool volunteersReady = false;
+
+  /// La lettura dei volontari è stata rifiutata dalle regole.
+  bool volunteersDenied = false;
   final _subs = <StreamSubscription<dynamic>>[];
 
   void _listenVolunteers() {
@@ -511,6 +543,11 @@ class _AuthVolunteersRefresh extends ChangeNotifier {
     _volSub = null;
     volunteers = const [];
     volunteersReady = false;
+    volunteersDenied = false;
+    // Da disconnessi non serve (e le regole lo rifiuterebbero).
+    if (!signedIn()) {
+      return;
+    }
     final stream = volunteersOf();
     if (stream == null) {
       volunteersReady = true;
@@ -520,10 +557,13 @@ class _AuthVolunteersRefresh extends ChangeNotifier {
       (items) {
         volunteers = items;
         volunteersReady = true;
+        volunteersDenied = false;
         notifyListeners();
       },
-      onError: (_) {
+      onError: (Object error) {
         volunteersReady = false;
+        volunteersDenied =
+            error is FirebaseException && error.code == 'permission-denied';
         notifyListeners();
       },
     );

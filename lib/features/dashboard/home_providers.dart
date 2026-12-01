@@ -14,8 +14,10 @@ import '../dogs/edit_permissions.dart';
 import 'home_aggregators.dart';
 
 final boxesStreamProvider = StreamProvider<List<ShelterBox>>((ref) {
-  // Riparte al cambio utente: i listener morti al signOut non si riattivano da soli.
-  ref.watch(signedInUserProvider.select((u) => u?.uid));
+  final idle = idleStreamWhenSignedOut<List<ShelterBox>>(ref);
+  if (idle != null) {
+    return idle;
+  }
   final repo = ref.watch(boxRepositoryProvider);
   if (repo == null) {
     return Stream.value(const <ShelterBox>[]);
@@ -24,8 +26,10 @@ final boxesStreamProvider = StreamProvider<List<ShelterBox>>((ref) {
 });
 
 final appointmentsStreamProvider = StreamProvider<List<Appointment>>((ref) {
-  // Riparte al cambio utente: i listener morti al signOut non si riattivano da soli.
-  ref.watch(signedInUserProvider.select((u) => u?.uid));
+  final idle = idleStreamWhenSignedOut<List<Appointment>>(ref);
+  if (idle != null) {
+    return idle;
+  }
   final repo = ref.watch(appointmentRepositoryProvider);
   if (repo == null) {
     return Stream.value(const <Appointment>[]);
@@ -36,8 +40,10 @@ final appointmentsStreamProvider = StreamProvider<List<Appointment>>((ref) {
 /// Tutti i record sanitari. Resta acceso: Home (scadenze), calendario,
 /// avvisi. La lista Animali lo ascolta solo col filtro vaccini scaduti.
 final healthAllProvider = StreamProvider<List<HealthRecord>>((ref) {
-  // Riparte al cambio utente: i listener morti al signOut non si riattivano da soli.
-  ref.watch(signedInUserProvider.select((u) => u?.uid));
+  final idle = idleStreamWhenSignedOut<List<HealthRecord>>(ref);
+  if (idle != null) {
+    return idle;
+  }
   final repo = ref.watch(healthRepositoryProvider);
   if (repo == null) {
     return Stream.value(const <HealthRecord>[]);
@@ -46,8 +52,10 @@ final healthAllProvider = StreamProvider<List<HealthRecord>>((ref) {
 });
 
 final associationSettingsProvider = StreamProvider<AssociationSettings?>((ref) {
-  // Riparte al cambio utente: i listener morti al signOut non si riattivano da soli.
-  ref.watch(signedInUserProvider.select((u) => u?.uid));
+  final idle = idleStreamWhenSignedOut<AssociationSettings?>(ref);
+  if (idle != null) {
+    return idle;
+  }
   final repo = ref.watch(settingsRepositoryProvider);
   if (repo == null) {
     return Stream.value(null);

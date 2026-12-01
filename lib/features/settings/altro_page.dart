@@ -13,7 +13,7 @@ import '../../router.dart';
 import '../../ui/components.dart';
 import '../../ui/tokens.dart';
 import '../affido/affido_providers.dart';
-import '../auth/auth_providers.dart';
+import '../auth/logout.dart';
 import '../dashboard/home_providers.dart';
 import '../dogs/edit_permissions.dart';
 import '../volunteers/volunteer_labels.dart';
@@ -285,10 +285,7 @@ class AltroPage extends ConsumerWidget {
               icon: AppIcons.esci,
               title: 'Esci',
               titleColor: AppColor.red,
-              onTap: () => unawaited(() async {
-                await ref.read(authRepositoryProvider).signOut();
-                onSignedOut(ref);
-              }()),
+              onTap: () => unawaited(performLogout(ref, context)),
             ),
           ],
         ),

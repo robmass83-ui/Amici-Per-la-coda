@@ -5,8 +5,10 @@ import '../auth/auth_providers.dart';
 import '../../data/models/vendor.dart';
 
 final vendorsStreamProvider = StreamProvider<List<Vendor>>((ref) {
-  // Riparte al cambio utente: i listener morti al signOut non si riattivano da soli.
-  ref.watch(signedInUserProvider.select((u) => u?.uid));
+  final idle = idleStreamWhenSignedOut<List<Vendor>>(ref);
+  if (idle != null) {
+    return idle;
+  }
   final repo = ref.watch(vendorRepositoryProvider);
   if (repo == null) {
     return Stream.value(const <Vendor>[]);

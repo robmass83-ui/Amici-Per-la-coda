@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -63,3 +65,19 @@ final signedInUserProvider = Provider<AuthUser?>((ref) {
   ref.watch(authUserChangesProvider);
   return ref.read(authRepositoryProvider).currentUser;
 });
+
+/// Per i provider globali che leggono Firestore. Osserva l'UID, così il
+/// provider si ricrea al cambio utente (i listener morti al signOut non si
+/// riattivano da soli). Senza utente restituisce uno stream che non emette
+/// mai: nessun listener Firestore e nessuna lista vuota che chi la consuma
+/// (es. il piano delle notifiche) scambierebbe per dati veri.
+/// Con utente restituisce null e il provider apre il suo stream.
+Stream<T>? idleStreamWhenSignedOut<T>(Ref ref) {
+  final uid = ref.watch(signedInUserProvider.select((u) => u?.uid));
+  if (uid != null) {
+    return null;
+  }
+  final idle = StreamController<T>();
+  ref.onDispose(idle.close);
+  return idle.stream;
+}

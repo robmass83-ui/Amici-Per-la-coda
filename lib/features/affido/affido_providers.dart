@@ -11,8 +11,11 @@ import '../dogs/edit_permissions.dart';
 final templatesStreamProvider = StreamProvider<List<DocumentTemplate>>((
   ref,
 ) async* {
-  // Riparte al cambio utente: i listener morti al signOut non si riattivano da soli.
-  ref.watch(signedInUserProvider.select((u) => u?.uid));
+  final idle = idleStreamWhenSignedOut<List<DocumentTemplate>>(ref);
+  if (idle != null) {
+    yield* idle;
+    return;
+  }
   final repo = ref.watch(templateRepositoryProvider);
   if (repo == null) {
     yield const <DocumentTemplate>[];

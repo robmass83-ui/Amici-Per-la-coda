@@ -52,6 +52,27 @@ void main() {
     await container.pump();
 
     expect(repo.watches, greaterThan(afterA));
-    expect(repo.watches, afterA + 2);
+    // Senza utente nessun listener: solo il login di b ne apre uno nuovo.
+    expect(repo.watches, afterA + 1);
+  });
+
+  test('senza utente non apre il listener e resta in caricamento', () async {
+    final repo = _CountingDogs();
+    final container = ProviderContainer(
+      overrides: [
+        dogRepositoryProvider.overrideWith((ref) => repo),
+        signedInUserProvider.overrideWith((ref) => ref.watch(_testUser)),
+      ],
+    );
+    addTearDown(container.dispose);
+    final sub = container.listen(dogsStreamProvider, (_, _) {});
+    addTearDown(sub.close);
+
+    await container.pump();
+    await Future<void>.delayed(Duration.zero);
+
+    expect(repo.watches, 0);
+    expect(container.read(dogsStreamProvider).isLoading, isTrue);
+    expect(container.read(dogsStreamProvider).hasValue, isFalse);
   });
 }

@@ -30,11 +30,7 @@ import 'auth_providers.dart';
 
 /// Schermata 1 del riferimento: logo, email, password, accesso.
 class LoginPage extends ConsumerStatefulWidget {
-  const LoginPage({
-    super.key,
-    this.isWebOverride,
-    this.standaloneOverride,
-  });
+  const LoginPage({super.key, this.isWebOverride, this.standaloneOverride});
 
   static const forgotPasswordKey = Key('login-password-dimenticata');
   static const versionKey = Key('login-versione');
@@ -235,7 +231,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       return;
     }
     try {
-      await ref.read(authRepositoryProvider).sendPasswordResetEmail(email: email);
+      await ref
+          .read(authRepositoryProvider)
+          .sendPasswordResetEmail(email: email);
       if (mounted) {
         AppToast.show(context, 'Email di reimpostazione inviata.');
       }
@@ -275,11 +273,15 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       final user = ref.read(authRepositoryProvider).currentUser;
       final service = ref.read(volunteerAccountServiceProvider);
       if (user != null && service != null) {
-        await service.recordLogin(
-          uid: user.uid,
-          email: user.email,
-          now: ref.read(clockProvider)(),
-        );
+        try {
+          await service.recordLogin(
+            uid: user.uid,
+            email: user.email,
+            now: ref.read(clockProvider)(),
+          );
+        } catch (_) {
+          // Offline, regole o altro: l'accesso è già avvenuto e resta valido.
+        }
       }
     } on AuthFailure catch (error) {
       if (mounted) {
