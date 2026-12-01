@@ -449,46 +449,64 @@ void main() {
     },
   );
 
-  test('dopo l\'eliminazione la stessa email si può creare di nuovo', () async {
-    final auth = FakeAuthRepository();
-    await auth.signIn(
-      email: 'giovanna@amiciperlacoda.it',
-      password: 'corretta',
-    );
-    final volunteers = InMemoryVolunteerRepository([testVolunteer()]);
-    final service = VolunteerAccountService(
-      auth: auth,
-      volunteers: volunteers,
-    );
-    final created = await service.createVolunteer(
-      nome: 'Giangino',
-      cognome: 'Filfo',
-      email: 'robmass83+v@gmail.com',
-      password: 'Sardegna83',
-      ruolo: VolunteerRuolo.volontario,
-      now: now,
-    );
-    await service.deleteVolunteer(
-      volunteer: created,
-      editorUid: 'uid-1',
-      all: volunteers.items,
-    );
-    expect(volunteers.items.where((item) => item.id == created.id), isEmpty);
-    final recreated = await service.createVolunteer(
-      nome: 'Giangino',
-      cognome: 'Filfo',
-      email: 'robmass83+v@gmail.com',
-      password: 'AltraPass1',
-      ruolo: VolunteerRuolo.volontario,
-      now: now,
-    );
-    expect(recreated.email, 'robmass83+v@gmail.com');
-    expect(recreated.attivo, isTrue);
-    expect(recreated.id, isNot(created.id));
-  });
+  test(
+    "dopo l'eliminazione l'accesso Auth resta: la stessa email chiede "
+    'la rimozione da Firebase console',
+    () async {
+      final auth = FakeAuthRepository();
+      await auth.signIn(
+        email: 'giovanna@amiciperlacoda.it',
+        password: 'corretta',
+      );
+      final volunteers = InMemoryVolunteerRepository([testVolunteer()]);
+      final service = VolunteerAccountService(
+        auth: auth,
+        volunteers: volunteers,
+      );
+      final created = await service.createVolunteer(
+        nome: 'Giangino',
+        cognome: 'Filfo',
+        email: 'robmass83+v@gmail.com',
+        password: 'Sardegna83',
+        ruolo: VolunteerRuolo.volontario,
+        now: now,
+      );
+      await service.deleteVolunteer(
+        volunteer: created,
+        editorUid: 'uid-1',
+        all: volunteers.items,
+      );
+      expect(volunteers.items.where((item) => item.id == created.id), isEmpty);
+      await expectLater(
+        service.createVolunteer(
+          nome: 'Giangino',
+          cognome: 'Filfo',
+          email: 'robmass83+v@gmail.com',
+          password: 'AltraPass1',
+          ruolo: VolunteerRuolo.volontario,
+          now: now,
+        ),
+        throwsA(
+          isA<VolunteerAccountException>()
+              .having(
+                (error) => error.message,
+                'message',
+                contains('Firebase console'),
+              )
+              .having(
+                (error) => error.message,
+                'message',
+                contains('Authentication'),
+              ),
+        ),
+      );
+      expect(volunteers.items, hasLength(1));
+    },
+  );
 
   test(
-    'email Auth orfana con la stessa password si recupera in creazione',
+    'email già presente in Auth (anche con la stessa password): '
+    'errore che indica Firebase console → Authentication',
     () async {
       final auth = FakeAuthRepository();
       await auth.signIn(
@@ -504,18 +522,59 @@ void main() {
         auth: auth,
         volunteers: volunteers,
       );
-      final created = await service.createVolunteer(
-        nome: 'Luca',
-        cognome: 'Orfano',
-        email: 'orfano@amiciperlacoda.it',
-        password: 'password1',
-        ruolo: VolunteerRuolo.volontario,
-        now: now,
+      await expectLater(
+        service.createVolunteer(
+          nome: 'Luca',
+          cognome: 'Orfano',
+          email: 'orfano@amiciperlacoda.it',
+          password: 'password1',
+          ruolo: VolunteerRuolo.volontario,
+          now: now,
+        ),
+        throwsA(
+          isA<VolunteerAccountException>()
+              .having(
+                (error) => error.message,
+                'message',
+                contains('Firebase console'),
+              )
+              .having(
+                (error) => error.message,
+                'message',
+                contains('Authentication'),
+              ),
+        ),
       );
-      expect(created.email, 'orfano@amiciperlacoda.it');
-      expect(volunteers.items.where((item) => item.email == created.email), hasLength(1));
+      expect(volunteers.items, hasLength(1));
     },
   );
+
+  test('login e cambio password non scrivono token e restano validi', () async {
+    final auth = FakeAuthRepository();
+    await auth.signIn(
+      email: 'giovanna@amiciperlacoda.it',
+      password: 'corretta',
+    );
+    final volunteers = InMemoryVolunteerRepository([
+      testVolunteer(mustChangePassword: true),
+    ]);
+    final service = VolunteerAccountService(
+      auth: auth,
+      volunteers: volunteers,
+    );
+    await service.recordLogin(
+      uid: 'uid-1',
+      email: 'giovanna@amiciperlacoda.it',
+      now: now,
+      password: 'corretta',
+    );
+    expect(volunteers.items.single.ultimoAccesso, isNotNull);
+    await service.completePasswordChange(
+      'nuovapass1',
+      currentPassword: 'corretta',
+    );
+    expect(volunteers.items.single.mustChangePassword, isFalse);
+  });
 
   testWidgets('4. un referente non vede la sezione Utenti', (tester) async {
     final auth = FakeAuthRepository(
@@ -728,64 +787,6 @@ void main() {
       all: volunteers.items,
     );
     expect(volunteers.items.where((item) => item.id == 'uid-vecchio'), isEmpty);
-  });
-
-  test('con token Auth scaduto il profilo si elimina comunque', () async {
-    final auth = FakeAuthRepository();
-    await auth.signIn(
-      email: 'giovanna@amiciperlacoda.it',
-      password: 'corretta',
-    );
-    final target = testVolunteer(
-      id: 'uid-scaduto',
-      nome: 'Sara',
-      cognome: 'Neri',
-      email: 'sara@amiciperlacoda.it',
-      ruolo: VolunteerRuolo.referente,
-    );
-    final volunteers = InMemoryVolunteerRepository([
-      testVolunteer(),
-      target,
-    ])..authTokens['uid-scaduto'] = 'stale-old';
-    final service = VolunteerAccountService(
-      auth: auth,
-      volunteers: volunteers,
-    );
-    await service.deleteVolunteer(
-      volunteer: target,
-      editorUid: 'uid-1',
-      all: volunteers.items,
-    );
-    expect(volunteers.items.where((item) => item.id == 'uid-scaduto'), isEmpty);
-  });
-
-  test('un errore Auth generico non blocca l\'eliminazione del profilo', () async {
-    final auth = FakeAuthRepository();
-    await auth.signIn(
-      email: 'giovanna@amiciperlacoda.it',
-      password: 'corretta',
-    );
-    final target = testVolunteer(
-      id: 'uid-roby',
-      nome: 'roby',
-      cognome: 'boby',
-      email: 'robmass83+vol@gmail.com',
-      ruolo: VolunteerRuolo.referente,
-    );
-    final volunteers = InMemoryVolunteerRepository([
-      testVolunteer(),
-      target,
-    ])..authTokens['uid-roby'] = 'unknown-fail';
-    final service = VolunteerAccountService(
-      auth: auth,
-      volunteers: volunteers,
-    );
-    await service.deleteVolunteer(
-      volunteer: target,
-      editorUid: 'uid-1',
-      all: volunteers.items,
-    );
-    expect(volunteers.items.where((item) => item.id == 'uid-roby'), isEmpty);
   });
 
   testWidgets(

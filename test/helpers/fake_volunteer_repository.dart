@@ -14,7 +14,6 @@ class InMemoryVolunteerRepository implements VolunteerRepository {
 
   final List<Volunteer> _items;
   final _controller = StreamController<List<Volunteer>>.broadcast();
-  final Map<String, String> authTokens = {};
 
   List<Volunteer> get items => List.unmodifiable(_items);
 
@@ -71,23 +70,5 @@ class InMemoryVolunteerRepository implements VolunteerRepository {
       coloreAvatar: coloreAvatar,
     );
     _controller.add(List<Volunteer>.unmodifiable(_items));
-  }
-
-  @override
-  Future<void> saveAuthRefreshToken({
-    required String id,
-    required String token,
-  }) async {
-    authTokens[id] = token;
-  }
-
-  @override
-  Future<String?> getAuthRefreshToken(String id) async {
-    return authTokens[id];
-  }
-
-  @override
-  Future<void> deleteAuthRefreshToken(String id) async {
-    authTokens.remove(id);
   }
 }

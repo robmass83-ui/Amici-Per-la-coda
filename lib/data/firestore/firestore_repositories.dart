@@ -839,38 +839,6 @@ class FirestoreVolunteerRepository implements VolunteerRepository {
       // La verifica a valle (getById) intercetta se il flag non è persistito.
     }
   }
-
-  CollectionReference<Map<String, dynamic>> get _authTokens =>
-      _db.collection('authTokens');
-
-  @override
-  Future<void> saveAuthRefreshToken({
-    required String id,
-    required String token,
-  }) {
-    return _authTokens.doc(id).set({
-      'refreshToken': token,
-      'updatedAt': dateTimeTo(DateTime.now()),
-    });
-  }
-
-  @override
-  Future<String?> getAuthRefreshToken(String id) async {
-    final snap = await _authTokens.doc(id).get();
-    if (!snap.exists) {
-      return null;
-    }
-    final token = _data(snap)['refreshToken'] as String?;
-    if (token == null || token.isEmpty) {
-      return null;
-    }
-    return token;
-  }
-
-  @override
-  Future<void> deleteAuthRefreshToken(String id) {
-    return _authTokens.doc(id).delete();
-  }
 }
 
 class FirestoreBoxRepository implements BoxRepository {

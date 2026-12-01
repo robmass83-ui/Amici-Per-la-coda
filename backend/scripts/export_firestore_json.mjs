@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { applicationDefault, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
-import { KNOWN_ROOT_COLLECTIONS, toJsonValue } from './firestore_json_codec.mjs';
+import { collectionsToExport, toJsonValue } from './firestore_json_codec.mjs';
 
 const PROJECT_ID = 'amici-per-la-coda';
 const scriptDir = dirname(fileURLToPath(import.meta.url));
@@ -60,13 +60,10 @@ const outDir = join(repoRoot, 'backups', `firestore-${stamp}`);
 mkdirSync(outDir, { recursive: true });
 
 const listed = await db.listCollections();
-const names = new Set(KNOWN_ROOT_COLLECTIONS);
-for (const col of listed) {
-  names.add(col.id);
-}
+const names = collectionsToExport(listed.map((col) => col.id));
 
 const counts = {};
-for (const name of [...names].sort()) {
+for (const name of names) {
   const docs = await dumpCollection(db.collection(name));
   writeFileSync(join(outDir, `${name}.json`), `${JSON.stringify(docs, null, 2)}\n`);
   counts[name] = docs.length;
@@ -81,7 +78,7 @@ const manifest = {
   exportedAt: new Date().toISOString(),
   projectId: PROJECT_ID,
   warning:
-    'Contiene dati personali e authTokens. Non committare. Non inviare. Cartella backups/ è gitignored.',
+    'Contiene dati personali (la collezione authTokens è esclusa). Non committare. Non inviare. Cartella backups/ è gitignored.',
   counts,
 };
 writeFileSync(join(outDir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);

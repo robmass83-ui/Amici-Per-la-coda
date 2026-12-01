@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fromJsonValue, toJsonValue, KNOWN_ROOT_COLLECTIONS } from '../scripts/firestore_json_codec.mjs';
+import {
+  fromJsonValue,
+  toJsonValue,
+  KNOWN_ROOT_COLLECTIONS,
+  EXCLUDED_COLLECTIONS,
+  collectionsToExport,
+} from '../scripts/firestore_json_codec.mjs';
 
 test('elenco collezioni obbligatorie della spec', () => {
   const required = [
@@ -18,7 +24,6 @@ test('elenco collezioni obbligatorie della spec', () => {
     'notes',
     'appointments',
     'volunteers',
-    'authTokens',
     'boxes',
     'settings',
     'dogDrafts',
@@ -56,4 +61,14 @@ test('fromJsonValue è l\'inverso per timestamp e bytes', () => {
   assert.equal(decoded.createdAt.toISOString(), '2026-01-01T08:00:00.000Z');
   assert.ok(Buffer.isBuffer(decoded.thumb));
   assert.equal(decoded.thumb.toString(), 'abc');
+});
+
+test('export esclude authTokens', () => {
+  assert.ok(EXCLUDED_COLLECTIONS.includes('authTokens'));
+  assert.ok(!KNOWN_ROOT_COLLECTIONS.includes('authTokens'));
+  const names = collectionsToExport(['authTokens', 'dogs', 'altra']);
+  assert.ok(!names.includes('authTokens'));
+  assert.ok(names.includes('dogs'));
+  assert.ok(names.includes('altra'));
+  assert.ok(names.includes('volunteers'));
 });

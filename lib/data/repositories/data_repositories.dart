@@ -133,14 +133,6 @@ abstract interface class VolunteerRepository {
     DateTime? ultimoAccesso,
     String? coloreAvatar,
   });
-
-  /// Token Auth per eliminare l'accesso di un altro utente.
-  Future<void> saveAuthRefreshToken({
-    required String id,
-    required String token,
-  });
-  Future<String?> getAuthRefreshToken(String id);
-  Future<void> deleteAuthRefreshToken(String id);
 }
 
 abstract interface class BoxRepository {

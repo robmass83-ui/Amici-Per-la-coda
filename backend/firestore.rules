@@ -28,10 +28,8 @@ service cloud.firestore {
         || (attivo() && request.auth.uid == id && stessoProfilo());
     }
     match /authTokens/{id} {
-      // `read`/`write` (non `get`): `attivo()` chiama get() e l'emulatore
-      // segnala evaluation error se l'operazione si chiama allo stesso modo.
-      allow read, write: if attivo() &&
-        (ruolo() == 'presidente' || request.auth.uid == id);
+      // Collezione dismessa: i token di accesso non si salvano più.
+      allow read, write: if false;
     }
     match /notes/{id} {
       allow read: if attivo();

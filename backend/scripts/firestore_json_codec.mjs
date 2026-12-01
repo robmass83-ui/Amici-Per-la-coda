@@ -13,12 +13,25 @@ export const KNOWN_ROOT_COLLECTIONS = [
   'notes',
   'appointments',
   'volunteers',
-  'authTokens',
   'boxes',
   'settings',
   'dogDrafts',
   'searchRecents',
 ];
+
+// Mai esportate: contengono segreti (collezione dismessa, eventuali residui).
+export const EXCLUDED_COLLECTIONS = ['authTokens'];
+
+export function collectionsToExport(listedNames = []) {
+  const names = new Set(KNOWN_ROOT_COLLECTIONS);
+  for (const name of listedNames) {
+    names.add(name);
+  }
+  for (const name of EXCLUDED_COLLECTIONS) {
+    names.delete(name);
+  }
+  return [...names].sort();
+}
 
 export function toJsonValue(value) {
   if (value == null) {

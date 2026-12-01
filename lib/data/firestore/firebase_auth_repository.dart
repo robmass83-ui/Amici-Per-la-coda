@@ -73,52 +73,6 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<CreatedAuthUser> reclaimDeletedAccount({
-    required String email,
-    required String password,
-  }) async {
-    final before = currentUser;
-    final trimmed = email.trim();
-    CreatedAuthUser existing;
-    try {
-      existing = await _toolkit.signIn(email: trimmed, password: password);
-    } on AuthFailure {
-      throw AuthFailure(italianAuthMessage('email-already-in-use'));
-    }
-    final token = existing.refreshToken;
-    if (token == null || token.isEmpty) {
-      throw AuthFailure(italianAuthMessage('email-already-in-use'));
-    }
-    await _toolkit.deleteAccount(refreshToken: token);
-    final created = await _toolkit.signUp(email: trimmed, password: password);
-    return ensureSameSession(
-      before: before,
-      after: currentUser,
-      created: created,
-    );
-  }
-
-  @override
-  Future<String?> captureRefreshToken({
-    required String email,
-    required String password,
-  }) async {
-    try {
-      final created = await _toolkit.signIn(
-        email: email.trim(),
-        password: password,
-      );
-      final token = created.refreshToken;
-      if (token == null || token.isEmpty) {
-        return null;
-      }
-      return token;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  @override
   Future<void> deleteUserAccount({
     required String uid,
     String? refreshToken,
@@ -222,26 +176,6 @@ class UnconfiguredAuthRepository implements AuthRepository {
 
   @override
   Future<CreatedAuthUser> createUserAccount({
-    required String email,
-    required String password,
-  }) {
-    throw const AuthFailure(
-      'Firebase non è ancora configurato. Esegui flutterfire configure.',
-    );
-  }
-
-  @override
-  Future<CreatedAuthUser> reclaimDeletedAccount({
-    required String email,
-    required String password,
-  }) {
-    throw const AuthFailure(
-      'Firebase non è ancora configurato. Esegui flutterfire configure.',
-    );
-  }
-
-  @override
-  Future<String?> captureRefreshToken({
     required String email,
     required String password,
   }) {

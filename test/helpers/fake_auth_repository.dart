@@ -98,31 +98,6 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<CreatedAuthUser> reclaimDeletedAccount({
-    required String email,
-    required String password,
-  }) async {
-    final account = _accounts[_key(email)];
-    if (account == null || account.password != password) {
-      throw AuthFailure(italianAuthMessage('email-already-in-use'));
-    }
-    await deleteUserAccount(uid: account.uid, refreshToken: 'refresh-${account.uid}');
-    return createUserAccount(email: email, password: password);
-  }
-
-  @override
-  Future<String?> captureRefreshToken({
-    required String email,
-    required String password,
-  }) async {
-    final account = _accounts[_key(email)];
-    if (account == null || account.password != password) {
-      return null;
-    }
-    return 'refresh-${account.uid}';
-  }
-
-  @override
   Future<void> deleteUserAccount({
     required String uid,
     String? refreshToken,

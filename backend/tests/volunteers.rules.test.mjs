@@ -135,26 +135,23 @@ test('il presidente può creare e aggiornare un volontario', async () => {
   );
 });
 
-test('authTokens: solo presidente o il proprio uid', async () => {
+test('authTokens: nessuno legge o scrive, nemmeno il presidente', async () => {
   await testEnv.withSecurityRulesDisabled(async (context) => {
-    await context.firestore().doc('volunteers/vol-luca').update({ attivo: true });
+    const db = context.firestore();
+    await db.doc('volunteers/vol-luca').update({ attivo: true });
+    await db.doc('authTokens/vol-luca').set({ refreshToken: 'vecchio' });
   });
   const presidentDb = testEnv.authenticatedContext('vol-giovanna').firestore();
-  await assertSucceeds(
+  await assertFails(presidentDb.doc('authTokens/vol-luca').get());
+  await assertFails(
     presidentDb.doc('authTokens/vol-luca').set({ refreshToken: 't1' }),
   );
-  await assertSucceeds(presidentDb.doc('authTokens/vol-luca').get());
-
-  const referenteDb = testEnv.authenticatedContext('vol-marco').firestore();
-  await assertFails(referenteDb.doc('authTokens/vol-luca').get());
-  await assertFails(
-    referenteDb.doc('authTokens/vol-luca').set({ refreshToken: 'x' }),
-  );
+  await assertFails(presidentDb.collection('authTokens').get());
+  await assertFails(presidentDb.doc('authTokens/vol-luca').delete());
 
   const selfDb = testEnv.authenticatedContext('vol-luca').firestore();
-  await assertSucceeds(
+  await assertFails(selfDb.doc('authTokens/vol-luca').get());
+  await assertFails(
     selfDb.doc('authTokens/vol-luca').set({ refreshToken: 't2' }),
   );
-  await assertSucceeds(selfDb.doc('authTokens/vol-luca').get());
-  await assertFails(selfDb.doc('authTokens/vol-marco').get());
 });

@@ -28,19 +28,6 @@ abstract interface class AuthRepository {
     required String password,
   });
 
-  /// Se Auth ha ancora l'email (profilo già cancellato) e la password
-  /// coincide, elimina quell'accesso e ne crea uno nuovo.
-  Future<CreatedAuthUser> reclaimDeletedAccount({
-    required String email,
-    required String password,
-  });
-
-  /// Token per eliminare in seguito l'account Auth di un altro utente.
-  Future<String?> captureRefreshToken({
-    required String email,
-    required String password,
-  });
-
   /// Elimina l'account Auth [uid]. Senza [refreshToken] non si può
   /// cancellare un altro utente dal client.
   Future<void> deleteUserAccount({

@@ -17,6 +17,10 @@ class VolunteerAccountException implements Exception {
   String toString() => message;
 }
 
+const emailAlreadyInAuthMessage =
+    'Email già usata da un accesso esistente: rimuovilo da '
+    'Firebase console → Authentication e riprova.';
+
 class VolunteerAccountService {
   VolunteerAccountService({
     required this.auth,
@@ -69,7 +73,7 @@ class VolunteerAccountService {
     if (creator == null) {
       throw const VolunteerAccountException('Sessione scaduta. Accedi di nuovo.');
     }
-    CreatedAuthUser createdAuth;
+    final CreatedAuthUser createdAuth;
     try {
       createdAuth = await auth.createUserAccount(
         email: trimmedEmail,
@@ -79,10 +83,7 @@ class VolunteerAccountService {
       if (!isEmailAlreadyInUse(error)) {
         rethrow;
       }
-      createdAuth = await auth.reclaimDeletedAccount(
-        email: trimmedEmail,
-        password: password,
-      );
+      throw const VolunteerAccountException(emailAlreadyInAuthMessage);
     }
     final created = Volunteer(
       id: createdAuth.uid,
@@ -96,10 +97,6 @@ class VolunteerAccountService {
       audit: Audit.seed(now, by: creator.uid),
     );
     await volunteers.save(created);
-    await _rememberRefreshToken(
-      uid: created.id,
-      token: createdAuth.refreshToken,
-    );
     return created;
   }
 
@@ -155,21 +152,12 @@ class VolunteerAccountService {
         'Deve restare almeno un presidente attivo.',
       );
     }
-    String? token;
     try {
-      token = await volunteers.getAuthRefreshToken(volunteer.id);
+      // Senza token salvato l'accesso Auth di un altro utente non si può
+      // rimuovere dal client: resta da Firebase console → Authentication.
+      await auth.deleteUserAccount(uid: volunteer.id, refreshToken: null);
     } catch (_) {
-      token = null;
-    }
-    try {
-      await auth.deleteUserAccount(uid: volunteer.id, refreshToken: token);
-    } catch (_) {
-      // Proprietario: il profilo si toglie anche se Firebase Auth fallisce.
-    }
-    try {
-      await volunteers.deleteAuthRefreshToken(volunteer.id);
-    } catch (_) {
-      // L'accesso Auth è già stato rimosso o il token non c'era.
+      // Il profilo si toglie anche se Firebase Auth non lo consente.
     }
     await volunteers.delete(volunteer.id);
   }
@@ -229,13 +217,6 @@ class VolunteerAccountService {
       await volunteers.updateSelf(id: uid, ultimoAccesso: now);
     } catch (_) {
       // Offline o regole: il login resta valido.
-    }
-    if (password != null && password.isNotEmpty) {
-      await _captureAndStoreRefreshToken(
-        uid: uid,
-        email: email,
-        password: password,
-      );
     }
   }
 
@@ -350,41 +331,6 @@ class VolunteerAccountService {
       throw const VolunteerAccountException(
         'Password aggiornata, ma il profilo non si è sbloccato. Riprova.',
       );
-    }
-    await _captureAndStoreRefreshToken(
-      uid: user.uid,
-      email: user.email,
-      password: newPassword,
-    );
-  }
-
-  Future<void> _rememberRefreshToken({
-    required String uid,
-    required String? token,
-  }) async {
-    if (token == null || token.isEmpty) {
-      return;
-    }
-    try {
-      await volunteers.saveAuthRefreshToken(id: uid, token: token);
-    } catch (_) {
-      // Offline o regole: l'account è creato comunque.
-    }
-  }
-
-  Future<void> _captureAndStoreRefreshToken({
-    required String uid,
-    required String email,
-    required String password,
-  }) async {
-    try {
-      final token = await auth.captureRefreshToken(
-        email: email,
-        password: password,
-      );
-      await _rememberRefreshToken(uid: uid, token: token);
-    } catch (_) {
-      // Login o cambio password restano validi.
     }
   }
 }
