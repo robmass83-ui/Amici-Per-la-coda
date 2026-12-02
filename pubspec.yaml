@@ -1,7 +1,7 @@
 name: amici_per_la_coda
 description: Gestionale interno del rifugio cani Amici per la Coda ODV.
 publish_to: 'none'
-version: 1.0.6+52
+version: 1.0.6+53
 
 environment:
   sdk: ^3.13.2
