@@ -8,6 +8,9 @@ import '../../core/clock.dart';
 import '../../core/local_notifications.dart';
 import '../../core/web_surface.dart';
 import '../../data/data_providers.dart';
+import '../../data/models/adoption.dart';
+import '../../data/models/dog.dart';
+import '../../data/models/health_record.dart';
 import '../dashboard/home_providers.dart';
 import '../dogs/dogs_providers.dart';
 import 'local_notification_plan.dart';
@@ -81,23 +84,24 @@ class _AppRuntimeListenerState extends ConsumerState<AppRuntimeListener>
       return;
     }
     final plugin = ref.read(localNotificationsProvider);
-    final settings = ref.read(associationSettingsProvider).maybeWhen(
-          data: (item) => item,
-          orElse: () => null,
-        );
+    final settings = ref
+        .read(associationSettingsProvider)
+        .maybeWhen(data: (item) => item, orElse: () => null);
+    // Finché cani, sanitari e adozioni non sono tutti caricati (o se uno è
+    // in errore) non si tocca nulla: un piano vuoto cancellerebbe i
+    // promemoria già programmati.
+    final dogs = ref.read(dogsStreamProvider);
+    final health = ref.read(healthAllProvider);
+    final adoptions = ref.read(adoptionsStreamProvider);
+    if (dogs is! AsyncData<List<Dog>> ||
+        health is! AsyncData<List<HealthRecord>> ||
+        adoptions is! AsyncData<List<Adoption>>) {
+      return;
+    }
     final plan = buildLocalNotificationPlan(
-      dogs: ref.read(dogsStreamProvider).maybeWhen(
-            data: (items) => items,
-            orElse: () => const [],
-          ),
-      health: ref.read(healthAllProvider).maybeWhen(
-            data: (items) => items,
-            orElse: () => const [],
-          ),
-      adoptions: ref.read(adoptionsStreamProvider).maybeWhen(
-            data: (items) => items,
-            orElse: () => const [],
-          ),
+      dogs: dogs.value,
+      health: health.value,
+      adoptions: adoptions.value,
       switches: NotificationSwitches.fromSettings(settings),
       now: ref.read(clockProvider)(),
     );
@@ -120,6 +124,17 @@ class _AppRuntimeListenerState extends ConsumerState<AppRuntimeListener>
       unawaited(_syncNotifications());
     });
     ref.listen(associationSettingsProvider, (previous, next) {
+      unawaited(_syncNotifications());
+    });
+    // Ascoltati anche da soli: tengono vivi gli stream e riprogrammano
+    // appena tutti e tre hanno i dati.
+    ref.listen(dogsStreamProvider, (previous, next) {
+      unawaited(_syncNotifications());
+    });
+    ref.listen(healthAllProvider, (previous, next) {
+      unawaited(_syncNotifications());
+    });
+    ref.listen(adoptionsStreamProvider, (previous, next) {
       unawaited(_syncNotifications());
     });
     ref.listen(connectivityResultsProvider, (previous, next) {

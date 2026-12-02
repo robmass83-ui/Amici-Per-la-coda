@@ -11,6 +11,7 @@ import '../../ui/tokens.dart';
 import '../auth/auth_providers.dart';
 import 'dogs_providers.dart';
 import 'record_actions.dart';
+import '../../core/new_id.dart';
 
 // ── CONTRATTO DI LAYOUT · Adozione a distanza (AppDialog) ────────────────────
 // Header  AppIcons.aDistanza
@@ -181,7 +182,7 @@ class _AddSponsorshipSheetState extends ConsumerState<AddSponsorshipSheet> {
       } else {
         await repo.save(
           Sponsorship(
-            id: 's_${now.microsecondsSinceEpoch}',
+            id: newEntityId('s', now),
             dogId: widget.dogId,
             sostenitore: sostenitore,
             importoMensile: importo,

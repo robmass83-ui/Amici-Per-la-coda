@@ -69,9 +69,7 @@ final dogAdoptionCountProvider = Provider.autoDispose.family<int, String>((
   ref,
   dogId,
 ) {
-  return familyLinkOf(ref.watch(dogAdoptionsProvider(dogId)), dogId) == null
-      ? 0
-      : 1;
+  return dogRequestCount(ref.watch(dogAdoptionsProvider(dogId)), dogId);
 });
 
 final dogAdoptionsProvider = Provider.autoDispose

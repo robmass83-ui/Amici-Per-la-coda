@@ -54,9 +54,12 @@ void refreshAuthSession(WidgetRef ref) {
   ref.invalidate(authUserChangesProvider);
 }
 
-void onSignedOut(WidgetRef ref) {
-  ref.read(sessionSecretsProvider).clear();
-  refreshAuthSession(ref);
+/// Riceve il container e non un `WidgetRef`: dopo il signOut il router può
+/// aver già smontato la pagina che ha avviato l'uscita.
+void onSignedOut(ProviderContainer container) {
+  container.read(sessionSecretsProvider).clear();
+  container.read(authEpochProvider.notifier).bump();
+  container.invalidate(authUserChangesProvider);
 }
 
 /// Sempre l'utente Auth corrente, non l'ultimo valore dello stream.

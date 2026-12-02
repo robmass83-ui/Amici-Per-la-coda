@@ -23,12 +23,13 @@ import 'export/adoption_export.dart';
 // ── CONTRATTO DI LAYOUT · Tab Adozione ─────────────────────────────────────
 // Padding 12/9  Column stretch
 // ├ AppCard  banner adottabile
-// ├ se nessun legame e canWrite:
+// ├ se nessun legame né richiesta adottata e canWrite:
 // │    SizedBox 9  AppButton Registra famiglia
 // │    SizedBox 9  AppButton grey Collega famiglia
 // ├ se legame: SizedBox 9  AppCard famigliaCardKey
 // │    nome / città / telefono  tap → profilo
 // │    se canWrite: Sostituisci + Scollega
+// ├ se richiesta vera adottata (senza legame): stesso card, sola lettura
 // └ AppCard  Annuncio  PDF / card / copia
 // Nessun iter, nessuna lista richieste.
 // ───────────────────────────────────────────────────────────────────────────
@@ -59,10 +60,15 @@ class DogAdozioneTab extends ConsumerWidget {
         .watch(adoptersStreamProvider)
         .maybeWhen(data: (items) => items, orElse: () => const <Adopter>[]);
     final link = familyLinkOf(requests, dog.id);
+    // Senza legame famiglia, una richiesta vera già «adottato» mostra
+    // l'adottante in sola lettura (niente Registra/Collega: eviterebbero
+    // un secondo record di adozione).
+    final adopted = link == null ? adoptedRequestOf(requests, dog.id) : null;
+    final shown = link ?? adopted;
     Adopter? family;
-    if (link != null) {
+    if (shown != null) {
       for (final item in adopters) {
-        if (item.id == link.adopterId) {
+        if (item.id == shown.adopterId) {
           family = item;
           break;
         }
@@ -101,7 +107,7 @@ class DogAdozioneTab extends ConsumerWidget {
             ],
           ),
         ),
-        if (link == null && canWrite) ...[
+        if (shown == null && canWrite) ...[
           const SizedBox(height: AppDim.gapM),
           AppButton(
             key: registraFamigliaKey,
@@ -118,7 +124,7 @@ class DogAdozioneTab extends ConsumerWidget {
             ),
           ),
         ],
-        if (link != null) ...[
+        if (shown != null) ...[
           const SizedBox(height: AppDim.gapM),
           AppCard(
             key: famigliaCardKey,
@@ -131,25 +137,27 @@ class DogAdozioneTab extends ConsumerWidget {
                     size: IconBadge.inMenu,
                   ),
                   title:
-                      (family?.nomeCompleto ?? link.richiedente.nomeCompleto)
+                      (family?.nomeCompleto ?? shown.richiedente.nomeCompleto)
                           .trim()
                           .isEmpty
                       ? '—'
-                      : (family?.nomeCompleto ?? link.richiedente.nomeCompleto),
+                      : (family?.nomeCompleto ??
+                            shown.richiedente.nomeCompleto),
                   subtitle: [
-                    if ((family?.citta ?? link.richiedente.citta).isNotEmpty)
-                      family?.citta ?? link.richiedente.citta,
-                    if ((family?.telefono ?? link.richiedente.telefono)
+                    if ((family?.citta ?? shown.richiedente.citta).isNotEmpty)
+                      family?.citta ?? shown.richiedente.citta,
+                    if ((family?.telefono ?? shown.richiedente.telefono)
                         .isNotEmpty)
-                      family?.telefono ?? link.richiedente.telefono,
+                      family?.telefono ?? shown.richiedente.telefono,
                   ].join(' · '),
                   minHeight: AppDim.menuRowH,
                   titleSize: AppText.formCard,
-                  onTap: link.adopterId.isEmpty
+                  onTap: shown.adopterId.isEmpty
                       ? () {}
-                      : () => context.push(AppRoutes.adottante(link.adopterId)),
+                      : () =>
+                            context.push(AppRoutes.adottante(shown.adopterId)),
                 ),
-                if (canWrite) ...[
+                if (canWrite && link != null) ...[
                   const SizedBox(height: AppDim.gapM),
                   AppButton(
                     key: sostituisciKey,

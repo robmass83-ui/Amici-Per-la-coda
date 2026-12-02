@@ -18,6 +18,7 @@ import 'dog_labels.dart';
 import 'health_labels.dart';
 import 'pick_dog_sheet.dart';
 import 'record_actions.dart';
+import '../../core/new_id.dart';
 
 // ── CONTRATTO DI LAYOUT · Spesa (AppDialog) ───────────────────────────────
 // Header  AppIcons.spese  «Registra spesa» / «Modifica spesa»
@@ -166,7 +167,7 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
       } else {
         await repo.save(
           Expense(
-            id: 'e_${now.microsecondsSinceEpoch}',
+            id: newEntityId('e', now),
             dogId: _dogId,
             categoria: _categoria,
             importo: importo,

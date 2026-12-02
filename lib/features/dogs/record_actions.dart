@@ -57,7 +57,7 @@ Future<bool> confirmAction({
         children: [
           Text(
             message,
-            maxLines: 6,
+            maxLines: 8,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontFamily: 'Roboto',

@@ -2,6 +2,7 @@ import 'package:amici_per_la_coda/data/models/enums.dart';
 import 'package:amici_per_la_coda/features/dogs/dog_adozione_tab.dart';
 import 'package:amici_per_la_coda/features/dogs/dog_detail_page.dart';
 import 'package:amici_per_la_coda/router.dart';
+import 'package:amici_per_la_coda/ui/components/stat_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -177,4 +178,67 @@ void main() {
     expect(adopters.items.single.adozioniIds, ['a1']);
     expect(find.byKey(DogAdozioneTab.famigliaCardKey), findsOneWidget);
   });
+
+  testWidgets(
+    'richieste vere: contatore corretto e adottante in sola lettura',
+    (tester) async {
+      final adoptions = InMemoryAdoptionRepository([
+        testAdoption(id: 'r1', dogId: 'fenice'),
+        testAdoption(
+          id: 'r2',
+          dogId: 'fenice',
+          stato: AdoptionStato.adottato,
+          richiedente: testRichiedente(nome: 'Mario', cognome: 'Rossi'),
+          dataRichiesta: DateTime.utc(2026, 9, 1),
+        ),
+      ]);
+      final auth = FakeAuthRepository();
+      await auth.signIn(
+        email: 'giovanna@amiciperlacoda.it',
+        password: 'corretta',
+      );
+      await pumpApp(
+        tester,
+        auth: auth,
+        initialLocation: AppRoutes.dog('fenice'),
+        size: const Size(360, 900),
+        dogs: InMemoryDogRepository([
+          testDog(id: 'fenice', nome: 'Fenice', stato: DogStato.adottato),
+        ]),
+        adopters: InMemoryAdopterRepository(),
+        adoptions: adoptions,
+      );
+      final richieste = tester.widget<StatTile>(
+        find.byWidgetPredicate((w) => w is StatTile && w.label == 'Richieste'),
+      );
+      expect(richieste.value, '2');
+
+      await tester.ensureVisible(
+        find.descendant(
+          of: find.byKey(DogDetailPage.tabBarKey),
+          matching: find.text('Adozione'),
+        ),
+      );
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(DogDetailPage.tabBarKey),
+          matching: find.text('Adozione'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(DogAdozioneTab.famigliaCardKey), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(DogAdozioneTab.famigliaCardKey),
+          matching: find.text('Mario Rossi'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(DogAdozioneTab.scollegaKey), findsNothing);
+      expect(find.byKey(DogAdozioneTab.sostituisciKey), findsNothing);
+      expect(find.byKey(DogAdozioneTab.registraFamigliaKey), findsNothing);
+      expect(find.byKey(DogAdozioneTab.collegaFamigliaKey), findsNothing);
+      expect(adoptions.items, hasLength(2));
+    },
+  );
 }

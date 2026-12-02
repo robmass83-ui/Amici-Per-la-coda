@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:amici_per_la_coda/core/local_notifications.dart';
+import 'package:amici_per_la_coda/features/auth/auth_providers.dart';
 import 'package:amici_per_la_coda/features/auth/login_page.dart';
 import 'package:amici_per_la_coda/features/auth/logout.dart';
 import 'package:amici_per_la_coda/features/dashboard/home_page.dart';
@@ -11,6 +12,8 @@ import 'package:amici_per_la_coda/features/volunteers/volunteer_providers.dart';
 import 'package:amici_per_la_coda/ui/components.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_auth_repository.dart';
@@ -44,6 +47,17 @@ class _ThrowingRecordLogin extends VolunteerAccountService {
     required DateTime now,
   }) {
     throw FirebaseException(plugin: 'cloud_firestore', code: 'unavailable');
+  }
+}
+
+/// signOut resta in attesa finché il test non apre il cancello.
+class _GatedSignOutAuth extends FakeAuthRepository {
+  final gate = Completer<void>();
+
+  @override
+  Future<void> signOut() async {
+    await gate.future;
+    await super.signOut();
   }
 }
 
@@ -123,6 +137,16 @@ void main() {
 
       expect(find.text(pendingWritesLogoutMessage), findsOneWidget);
       expect(find.text('Esci comunque'), findsOneWidget);
+      expect(pendingWritesLogoutMessage, contains('prossimo accesso'));
+      expect(pendingWritesLogoutMessage, contains('andranno perse'));
+      expect(
+        tester
+            .renderObject<RenderParagraph>(
+              find.text(pendingWritesLogoutMessage),
+            )
+            .didExceedMaxLines,
+        isFalse,
+      );
 
       await tester.tap(find.text('Annulla'));
       await tester.pumpAndSettle();
@@ -237,6 +261,9 @@ void main() {
 
       expect(find.text('Uscita in corso…'), findsNothing);
       expect(find.text(pendingWritesLogoutMessage), findsOneWidget);
+      // Chiude il dialogo: l'uscita termina e non resta «in corso».
+      await tester.tap(find.text('Annulla'));
+      await tester.pumpAndSettle();
     },
   );
 
@@ -265,4 +292,53 @@ void main() {
     expect(find.byType(HomePage), findsOneWidget);
     expect(find.byType(LoginPage), findsNothing);
   });
+
+  testWidgets(
+    'widget smontato durante il signOut: il reset parte e nessun errore',
+    (tester) async {
+      final auth = _GatedSignOutAuth();
+      await auth.signIn(email: _email, password: _password);
+      final reset = _ResetSpy(auth);
+      final show = ValueNotifier<bool>(true);
+      Future<bool>? logout;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(auth),
+            localNotificationsProvider.overrideWithValue(
+              RecordingLocalNotifications(),
+            ),
+            pendingWritesFlushProvider.overrideWith((ref) => null),
+            firestoreSessionResetProvider.overrideWith((ref) => reset.call),
+          ],
+          child: MaterialApp(
+            home: ValueListenableBuilder<bool>(
+              valueListenable: show,
+              builder: (context, visible, _) => visible
+                  ? Consumer(
+                      builder: (context, ref, _) => TextButton(
+                        onPressed: () => logout = performLogout(ref, context),
+                        child: const Text('Esci'),
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Esci'));
+      await tester.pump();
+      // Il router smonta la pagina mentre il signOut è in corso.
+      show.value = false;
+      await tester.pump();
+      auth.gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(await logout, isTrue);
+      expect(tester.takeException(), isNull);
+      expect(auth.currentUser, isNull);
+      expect(reset.signedInAtCall, [false]);
+    },
+  );
 }

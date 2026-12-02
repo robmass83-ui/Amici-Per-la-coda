@@ -12,6 +12,7 @@ import '../auth/auth_providers.dart';
 import 'dogs_providers.dart';
 import 'record_actions.dart';
 import 'tab_labels.dart';
+import '../../core/new_id.dart';
 
 // ── CONTRATTO DI LAYOUT · Nota (AppDialog) ───────────────────────────────
 // Header  AppIcons.note  «Aggiungi nota» / «Modifica nota»
@@ -105,7 +106,7 @@ class _AddNoteSheetState extends ConsumerState<AddNoteSheet> {
       } else {
         await repo.save(
           Note(
-            id: 'n_${DateTime.now().microsecondsSinceEpoch}',
+            id: newEntityId('n', now),
             dogId: widget.dogId,
             tipo: _tipo,
             testo: testo,

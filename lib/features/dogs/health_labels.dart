@@ -4,6 +4,7 @@ import '../../data/models/expense.dart';
 import '../../data/models/health_record.dart';
 import '../../data/models/sponsorship.dart';
 import '../../data/models/weight.dart';
+import 'health_due.dart';
 
 String healthTipoLabel(HealthTipo tipo) {
   return switch (tipo) {
@@ -47,13 +48,13 @@ List<HealthRecord> healthSortedByDataDesc(List<HealthRecord> records) {
   return copy;
 }
 
+/// Solo l'ultimo record per tipo e descrizione: un vaccino rinnovato non
+/// lascia in elenco la scadenza (ormai superata) del precedente.
 List<HealthRecord> prossimeScadenzeDi(List<HealthRecord> records) {
-  final withDate = records
+  final withDate = latestHealthPerDogAndType(records)
       .where((item) => item.prossimaScadenza != null)
       .toList();
-  withDate.sort(
-    (a, b) => a.prossimaScadenza!.compareTo(b.prossimaScadenza!),
-  );
+  withDate.sort((a, b) => a.prossimaScadenza!.compareTo(b.prossimaScadenza!));
   return withDate;
 }
 
@@ -207,19 +208,6 @@ String pesoAndamentoCaption(List<PesoPunto> points) {
       '${formatItalianNumber(points.last.kg)} kg';
 }
 
-const _mesiBrevi = [
-  'G',
-  'F',
-  'M',
-  'A',
-  'M',
-  'G',
-  'L',
-  'A',
-  'S',
-  'O',
-  'N',
-  'D',
-];
+const _mesiBrevi = ['G', 'F', 'M', 'A', 'M', 'G', 'L', 'A', 'S', 'O', 'N', 'D'];
 
 String meseBreve(DateTime date) => _mesiBrevi[date.month - 1];

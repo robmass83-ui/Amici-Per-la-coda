@@ -12,6 +12,7 @@ import '../../ui/tokens.dart';
 import '../auth/auth_providers.dart';
 import 'dogs_providers.dart';
 import 'record_actions.dart';
+import '../../core/new_id.dart';
 
 // ── CONTRATTO DI LAYOUT · Pesata (AppDialog) ───────────────────────────────
 // Header  AppIcons.peso  «Registra peso» / «Modifica pesata»
@@ -147,7 +148,7 @@ class _AddWeightSheetState extends ConsumerState<AddWeightSheet> {
       } else {
         await weightRepo.save(
           Weight(
-            id: 'w_${now.microsecondsSinceEpoch}',
+            id: newEntityId('w', now),
             dogId: widget.dogId,
             data: data,
             kg: kg,

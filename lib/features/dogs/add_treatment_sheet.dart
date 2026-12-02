@@ -17,6 +17,7 @@ import '../vendors/vendor_logic.dart';
 import 'dogs_providers.dart';
 import 'health_labels.dart';
 import 'record_actions.dart';
+import '../../core/new_id.dart';
 
 // ── CONTRATTO DI LAYOUT · Trattamento (AppDialog) ─────────────────────────────
 // Header  AppIcons.vaccino  «Aggiungi/Modifica trattamento»  ×
@@ -232,7 +233,7 @@ class _AddTreatmentSheetState extends ConsumerState<AddTreatmentSheet> {
             } else {
               final linked = await _findExpense(expenseRepo, spesaId);
               if (linked == null) {
-                spesaId = 'e_${now.microsecondsSinceEpoch}';
+                spesaId = newEntityId('e', now);
                 await expenseRepo.save(buildExpense(spesaId));
               } else {
                 await expenseRepo.save(
@@ -251,7 +252,7 @@ class _AddTreatmentSheetState extends ConsumerState<AddTreatmentSheet> {
             // Prima non c'era costo: ora nasce la spesa collegata. Con un
             // costo già presente e nessun collegamento (trattamento di
             // 1.0.5) non si crea nulla, per non duplicare la spesa.
-            spesaId = 'e_${now.microsecondsSinceEpoch}';
+            spesaId = newEntityId('e', now);
             await expenseRepo.save(buildExpense(spesaId));
           }
         }
@@ -272,9 +273,9 @@ class _AddTreatmentSheetState extends ConsumerState<AddTreatmentSheet> {
           ),
         );
       } else {
-        final id = 'h_${now.microsecondsSinceEpoch}';
+        final id = newEntityId('h', now);
         final spesaId = costo != null && expenseRepo != null
-            ? 'e_${now.microsecondsSinceEpoch}'
+            ? newEntityId('e', now)
             : null;
         final record = HealthRecord(
           id: id,

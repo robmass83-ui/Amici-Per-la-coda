@@ -50,6 +50,39 @@ Adoption? familyLinkOf(List<Adoption> items, String dogId) {
   return matches.first;
 }
 
+/// Numero mostrato come «Richieste»: le richieste vere del cane.
+/// Se c'è solo un legame famiglia vale 1, come nella 1.0.5 (dove contava
+/// qualsiasi record di adozione), così il numero non scende mai a 0 quando
+/// il cane ha una famiglia.
+int dogRequestCount(List<Adoption> items, String dogId) {
+  final forDog = [
+    for (final item in items)
+      if (item.dogId == dogId) item,
+  ];
+  final real = forDog.where((item) => !isFamilyLink(item)).length;
+  if (real > 0) {
+    return real;
+  }
+  return forDog.isEmpty ? 0 : 1;
+}
+
+/// Richiesta vera già conclusa con l'adozione (la più recente), da mostrare
+/// in sola lettura quando manca un legame famiglia.
+Adoption? adoptedRequestOf(List<Adoption> items, String dogId) {
+  final matches = [
+    for (final item in items)
+      if (item.dogId == dogId &&
+          !isFamilyLink(item) &&
+          item.stato == AdoptionStato.adottato)
+        item,
+  ];
+  if (matches.isEmpty) {
+    return null;
+  }
+  matches.sort((a, b) => b.dataRichiesta.compareTo(a.dataRichiesta));
+  return matches.first;
+}
+
 Adoption familyLinkAdoption({
   required String id,
   required String dogId,

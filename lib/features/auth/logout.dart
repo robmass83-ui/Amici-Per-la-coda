@@ -15,7 +15,9 @@ const logoutPendingWritesTimeout = Duration(seconds: 10);
 
 const pendingWritesLogoutMessage =
     'Ci sono modifiche non ancora inviate. '
-    'Connettiti a internet prima di uscire.';
+    'Connettiti a internet prima di uscire. '
+    'Se esci, partiranno al prossimo accesso di chi può modificare, '
+    'altrimenti andranno perse.';
 
 /// Dopo il signOut chiude Firestore e svuota la cache locale, così il
 /// prossimo utente sul telefono non trova i dati del precedente.
@@ -60,7 +62,7 @@ Future<bool> performLogout(WidgetRef ref, BuildContext context) async {
   }
   _logoutInProgress = true;
   try {
-    return await _performLogout(ref, context);
+    return await _performLogout(context);
   } finally {
     _logoutInProgress = false;
   }
@@ -119,8 +121,11 @@ Route<void> _showLogoutProgress(BuildContext context) {
   return route;
 }
 
-Future<bool> _performLogout(WidgetRef ref, BuildContext context) async {
-  final flush = ref.read(pendingWritesFlushProvider);
+Future<bool> _performLogout(BuildContext context) async {
+  // Dopo ogni await la pagina può essere smontata (il signOut fa cambiare
+  // rotta): da qui in poi si legge solo dal container, mai da `ref`.
+  final container = ProviderScope.containerOf(context, listen: false);
+  final flush = container.read(pendingWritesFlushProvider);
   var flushed = true;
   if (flush != null) {
     final progress = _showLogoutProgress(context);
@@ -149,9 +154,9 @@ Future<bool> _performLogout(WidgetRef ref, BuildContext context) async {
     }
   }
 
-  final notifications = ref.read(localNotificationsProvider);
-  final auth = ref.read(authRepositoryProvider);
-  final reset = flushed ? ref.read(firestoreSessionResetProvider) : null;
+  final notifications = container.read(localNotificationsProvider);
+  final auth = container.read(authRepositoryProvider);
+  final reset = flushed ? container.read(firestoreSessionResetProvider) : null;
 
   try {
     await notifications.cancelAll();
@@ -159,9 +164,13 @@ Future<bool> _performLogout(WidgetRef ref, BuildContext context) async {
     // Le notifiche non devono bloccare l'uscita.
   }
   await auth.signOut();
-  onSignedOut(ref);
-  if (reset != null) {
-    await reset();
+  try {
+    onSignedOut(container);
+  } finally {
+    // La cache va svuotata anche se l'aggiornamento della sessione fallisce.
+    if (reset != null) {
+      await reset();
+    }
   }
   return true;
 }

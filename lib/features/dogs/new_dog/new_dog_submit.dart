@@ -12,9 +12,17 @@ import 'new_dog_draft.dart';
 import 'new_dog_draft_store.dart';
 
 class NewDogSubmitResult {
-  const NewDogSubmitResult({required this.dogId, this.photosFailed = false});
+  const NewDogSubmitResult({
+    required this.dogId,
+    this.photosFailed = false,
+    this.dataFailed = false,
+  });
 
   final String dogId;
+
+  /// Il cane è stato creato ma peso o dati sanitari no: la bozza è già
+  /// cancellata (riprovare creerebbe un secondo cane), si controlla la scheda.
+  final bool dataFailed;
 
   /// Il cane è stato creato ma il caricamento delle foto è fallito: la bozza
   /// è già stata cancellata e le foto vanno riprovate dalla galleria.
@@ -88,83 +96,90 @@ Future<NewDogSubmitResult> submitNewDog({
   );
   await dogs.create(dog);
 
-  if (peso != null && weights != null) {
-    await weights.save(
-      Weight(
-        id: newEntityId('w', now),
-        dogId: id,
-        data: ingresso,
-        kg: peso,
-        autoreId: uid,
-        note: 'Peso all\'ingresso',
-        audit: audit,
-      ),
-    );
-  }
-
-  if (health != null) {
-    var healthIndex = 0;
-    Future<void> saveHealth({
-      required HealthTipo tipo,
-      required DateTime data,
-      required String descrizione,
-      DateTime? scadenza,
-      String veterinario = '',
-      String lotto = '',
-      double? costo,
-    }) {
-      return health.save(
-        HealthRecord(
-          id: newEntityId('h', now, index: healthIndex++),
+  // Da qui il cane esiste già: nessun errore deve risalire al wizard,
+  // altrimenti «Salva» di nuovo creerebbe un secondo cane.
+  var dataFailed = false;
+  try {
+    if (peso != null && weights != null) {
+      await weights.save(
+        Weight(
+          id: newEntityId('w', now),
           dogId: id,
-          tipo: tipo,
-          data: data,
-          descrizione: descrizione,
-          veterinario: veterinario,
-          lotto: lotto,
-          prossimaScadenza: scadenza,
-          costo: costo,
+          data: ingresso,
+          kg: peso,
+          autoreId: uid,
+          note: 'Peso all\'ingresso',
           audit: audit,
         ),
       );
     }
 
-    if (draft.sterilizzazione != WizardSterilizzazione.no &&
-        draft.dataSterilizzazione != null) {
-      await saveHealth(
-        tipo: HealthTipo.sterilizzazione,
-        data: draft.dataSterilizzazione!,
-        descrizione: draft.sterilizzato
-            ? 'Sterilizzazione'
-            : 'Sterilizzazione programmata',
-      );
+    if (health != null) {
+      var healthIndex = 0;
+      Future<void> saveHealth({
+        required HealthTipo tipo,
+        required DateTime data,
+        required String descrizione,
+        DateTime? scadenza,
+        String veterinario = '',
+        String lotto = '',
+        double? costo,
+      }) {
+        return health.save(
+          HealthRecord(
+            id: newEntityId('h', now, index: healthIndex++),
+            dogId: id,
+            tipo: tipo,
+            data: data,
+            descrizione: descrizione,
+            veterinario: veterinario,
+            lotto: lotto,
+            prossimaScadenza: scadenza,
+            costo: costo,
+            audit: audit,
+          ),
+        );
+      }
+
+      if (draft.sterilizzazione != WizardSterilizzazione.no &&
+          draft.dataSterilizzazione != null) {
+        await saveHealth(
+          tipo: HealthTipo.sterilizzazione,
+          data: draft.dataSterilizzazione!,
+          descrizione: draft.sterilizzato
+              ? 'Sterilizzazione'
+              : 'Sterilizzazione programmata',
+        );
+      }
+      for (final item in draft.trattamenti) {
+        await saveHealth(
+          tipo: item.tipo,
+          data: item.data,
+          descrizione: item.descrizione,
+          scadenza: item.prossimaScadenza,
+          veterinario: item.veterinario,
+          lotto: item.lotto,
+          costo: item.costo,
+        );
+      }
+      for (final test in draft.testEffettuati) {
+        await saveHealth(
+          tipo: HealthTipo.esame,
+          data: ingresso,
+          descrizione: 'Test $test',
+        );
+      }
+      final terapie = draft.terapieInCorso.trim();
+      if (terapie.isNotEmpty) {
+        await saveHealth(
+          tipo: HealthTipo.terapia,
+          data: ingresso,
+          descrizione: terapie,
+        );
+      }
     }
-    for (final item in draft.trattamenti) {
-      await saveHealth(
-        tipo: item.tipo,
-        data: item.data,
-        descrizione: item.descrizione,
-        scadenza: item.prossimaScadenza,
-        veterinario: item.veterinario,
-        lotto: item.lotto,
-        costo: item.costo,
-      );
-    }
-    for (final test in draft.testEffettuati) {
-      await saveHealth(
-        tipo: HealthTipo.esame,
-        data: ingresso,
-        descrizione: 'Test $test',
-      );
-    }
-    final terapie = draft.terapieInCorso.trim();
-    if (terapie.isNotEmpty) {
-      await saveHealth(
-        tipo: HealthTipo.terapia,
-        data: ingresso,
-        descrizione: terapie,
-      );
-    }
+  } catch (_) {
+    dataFailed = true;
   }
 
   var photosFailed = false;
@@ -184,6 +199,14 @@ Future<NewDogSubmitResult> submitNewDog({
     }
   }
 
-  await drafts?.clear(uid);
-  return NewDogSubmitResult(dogId: id, photosFailed: photosFailed);
+  try {
+    await drafts?.clear(uid);
+  } catch (_) {
+    // La bozza rimasta non deve far ripetere il salvataggio.
+  }
+  return NewDogSubmitResult(
+    dogId: id,
+    photosFailed: photosFailed,
+    dataFailed: dataFailed,
+  );
 }

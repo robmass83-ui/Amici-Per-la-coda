@@ -193,10 +193,7 @@ class _NewDogWizardPageState extends ConsumerState<NewDogWizardPage> {
     if (_dataIngresso.text.trim().isNotEmpty && draft.dataIngresso == null) {
       dateErr = 'Data non valida (gg/mm/aaaa).';
     }
-    final nascitaErr = validateOptionalItalianDate(
-      _dataNascita.text,
-      now: now,
-    );
+    final nascitaErr = validateOptionalItalianDate(_dataNascita.text, now: now);
     setState(() {
       _draft = draft;
       _nomeError = nomeErr;
@@ -253,6 +250,14 @@ class _NewDogWizardPageState extends ConsumerState<NewDogWizardPage> {
         drafts: ref.read(dogDraftStoreProvider),
       );
       if (!mounted) {
+        return;
+      }
+      if (result.dataFailed) {
+        context.go(AppRoutes.dog(result.dogId));
+        AppToast.show(
+          context,
+          'Cane salvato. Alcuni dati non sono stati salvati: controlla la scheda.',
+        );
         return;
       }
       if (result.photosFailed) {

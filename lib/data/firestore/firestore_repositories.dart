@@ -28,6 +28,7 @@ import '../photos/lru_bytes_cache.dart';
 import '../photos/photo_codec.dart';
 import '../photos/photo_limit.dart';
 import '../repositories/data_repositories.dart';
+import '../../core/new_id.dart';
 
 Map<String, dynamic> _data(DocumentSnapshot<Map<String, dynamic>> snap) {
   return snap.data() ?? <String, dynamic>{};
@@ -183,7 +184,7 @@ class FirestorePhotoRepository implements PhotoRepository {
       throw const PhotoTooLarge();
     }
     final now = DateTime.now();
-    final id = 'p_${now.microsecondsSinceEpoch}';
+    final id = newEntityId('p', now);
     final cover = asCover || existing.isEmpty;
     final photo = Photo(
       id: id,

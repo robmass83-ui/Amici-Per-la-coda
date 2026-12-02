@@ -18,6 +18,7 @@ import '../dogs/dogs_providers.dart';
 import '../dogs/pick_dog_sheet.dart';
 import '../dogs/record_actions.dart';
 import '../dogs/tab_labels.dart';
+import '../../core/new_id.dart';
 
 // ── CONTRATTO DI LAYOUT · Appuntamento (AppDialog) ────────────────────────────
 // Header  AppIcons.data
@@ -181,7 +182,7 @@ class _AddAppointmentSheetState extends ConsumerState<AddAppointmentSheet> {
       } else {
         await repo.save(
           Appointment(
-            id: 'ap_${now.microsecondsSinceEpoch}',
+            id: newEntityId('ap', now),
             tipo: _tipo,
             titolo: titolo,
             dogId: _dogId,
